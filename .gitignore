@@ -1,0 +1,9 @@
+.DS_Store
+.claude/
+
+# Kisisel ag verisi ve teslim paketi: depoya girmez
+*.pcapng
+ITN_*.zip
+
+# Dersin yonergesi (hocanin belgesi): depoya girmez
+ITN_TermProject_Student_Handout*
