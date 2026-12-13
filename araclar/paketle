@@ -1,0 +1,583 @@
+#!/usr/bin/env python3
+"""Teslim ZIP'ini (ITN_<no>.zip) kontrol edip hazırlar.
+
+Kullanım (proje klasöründen):
+  python3 -I araclar/paketle          kontrol et, kopyala, ZIP yap
+  python3 -I araclar/paketle --dry    yalnızca kontrol et, hiçbir şey yazma
+
+Girdiler (ödev föyü, Part D "What to submit" tablosu):
+  Masaüstü : <no>.pkt, C1_arp.pcapng, C2_dhcp.pcapng, C3_dns.pcapng, C4_tcp.pcapng
+  teslim/  : <no>_report.pdf, HQ-R1.txt, OPS-R2.txt, S1.txt
+Öğrenci numarası rapor/bilgi.txt içindeki "Öğrenci No:" satırından okunur.
+
+Masaüstündeki dosyalara asla yazmaz; .pkt ve .pcapng dosyalarını teslim/ içine
+bayt bayt kopyalar ve SHA-256 ile doğrular. Silinen tek şey, yerine yenisi
+yazılan eski teslim/ITN_<no>.zip dosyasıdır.
+Yalnızca Python 3 standart kütüphanesi kullanır.
+"""
+import argparse
+import datetime
+import hashlib
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import unicodedata
+import zipfile
+import zlib
+
+TSHARK = "/Applications/Wireshark.app/Contents/MacOS/tshark"
+MAX_SAYFA = 15
+PCAPNG_MAGIC = b"\x0a\x0d\x0d\x0a"
+YAKALAMALAR = [("C1_arp.pcapng", "arp"), ("C2_dhcp.pcapng", "dhcp"),
+               ("C3_dns.pcapng", "dns"), ("C4_tcp.pcapng", "tcp")]
+CIHAZLAR = ["HQ-R1", "OPS-R2", "S1"]
+
+sorunlar = []
+
+
+def yaz(etiket, metin):
+    print(f"{etiket:<6} {metin}", flush=True)
+
+
+def tamam(metin):
+    yaz("TAMAM", metin)
+
+
+def eksik(metin):
+    sorunlar.append(metin)
+    yaz("EKSIK", metin)
+
+
+def hata(metin):
+    sorunlar.append(metin)
+    yaz("HATA", metin)
+
+
+def boyut(n):
+    if n >= 1024 * 1024:
+        return f"{n / (1024 * 1024):.1f} MB"
+    if n >= 1024:
+        return f"{n / 1024:.0f} KB"
+    return f"{n} bayt"
+
+
+def sha256(yol):
+    h = hashlib.sha256()
+    with open(yol, "rb") as f:
+        for parca in iter(lambda: f.read(1 << 20), b""):
+            h.update(parca)
+    return h.hexdigest()
+
+
+# ---------------------------------------------------------------- bilgi.txt
+
+def bilgi_oku(proje):
+    """(öğrenci_no ya da None, ad_dolu_mu, açıklama) döndürür."""
+    p = proje / "rapor" / "bilgi.txt"
+    if not p.is_file():
+        return None, False, f"{p} bulunamadı"
+    no_degeri = None
+    ad_dolu = False
+    for satir in p.read_text(encoding="utf-8-sig").splitlines():
+        satir = unicodedata.normalize("NFC", satir)
+        if satir.startswith("Öğrenci No:"):
+            no_degeri = satir[len("Öğrenci No:"):].strip()
+        elif satir.startswith("Ad Soyad"):
+            m = re.match(r"^Ad Soyad[^:]*:\s*(.*)$", satir)
+            ad_dolu = bool(m and m.group(1).strip())
+    if no_degeri is None:
+        return None, ad_dolu, "rapor/bilgi.txt içinde 'Öğrenci No:' satırı yok"
+    if not re.fullmatch(r"[0-9]+", no_degeri):
+        return None, ad_dolu, ("rapor/bilgi.txt 'Öğrenci No:' satırında yalnızca rakam olmalı"
+                               f" (şu an: {no_degeri!r})")
+    return no_degeri, ad_dolu, ""
+
+
+# ---------------------------------------------------------------- PDF sayfa sayısı
+# Yöntem: PDF'in kendi sayfa ağacı okunur. Trailer'daki /Root -> katalog ->
+# /Pages nesnesinin /Count değeri alınır; ayrıca ağaç /Kids üzerinden
+# yürünerek yapraklar (sayfalar) tek tek sayılır. İki sayı aynıysa sonuç
+# verilir; değilse ya da bir adım okunamazsa "belirlenemedi" denir.
+# Sıkıştırılmış nesne akışları (ObjStm, FlateDecode) zlib ile açılır.
+
+NESNE_BASI = re.compile(rb"(?<![0-9])([0-9]+)\s+([0-9]+)\s+obj\b")
+REF = re.compile(rb"([0-9]+)\s+[0-9]+\s+R\b")
+
+
+def _pdf_nesneleri(veri):
+    """{no: sözlük} döndürür. Aynı numara birden çok kez tanımlıysa (artımlı
+    güncelleme) dosyada sonra gelen tanım kazanır. Sıralanamayan bir çelişki
+    (aynı nesne akışında aynı numara, farklı içerik) varsa None döndürür."""
+    nesneler = {}  # no -> (dosyadaki konum, içerik)
+    akislar = []
+    pos = 0
+    while True:
+        m = NESNE_BASI.search(veri, pos)
+        if not m:
+            break
+        no = int(m.group(1))
+        bas = m.end()
+        i_stream = veri.find(b"stream", bas)
+        i_end = veri.find(b"endobj", bas)
+        if i_end == -1:
+            break
+        if i_stream != -1 and i_stream < i_end:
+            sozluk = veri[bas:i_stream]
+            nesneler[no] = (m.start(), sozluk)
+            d = i_stream + len(b"stream")
+            if veri[d:d + 2] == b"\r\n":
+                d += 2
+            elif veri[d:d + 1] in (b"\n", b"\r"):
+                d += 1
+            lm = re.search(rb"/Length\s+([0-9]+)(?![0-9])(?!\s+[0-9]+\s+R)", sozluk)
+            if lm and veri[d + int(lm.group(1)):d + int(lm.group(1)) + 30].lstrip().startswith(b"endstream"):
+                son = d + int(lm.group(1))
+            else:
+                son = veri.find(b"endstream", d)
+                if son == -1:
+                    break
+            if re.search(rb"/Type\s*/ObjStm\b", sozluk):
+                akislar.append((m.start(), sozluk, veri[d:son]))
+            j = veri.find(b"endobj", son)
+            pos = (j + 6) if j != -1 else son
+        else:
+            nesneler[no] = (m.start(), veri[bas:i_end])
+            pos = i_end + 6
+    for konum, sozluk, ham in akislar:
+        if not re.search(rb"/Filter\s*/FlateDecode\b", sozluk) or b"/DecodeParms" in sozluk:
+            continue
+        try:
+            acik = zlib.decompress(ham)
+        except zlib.error:
+            continue
+        nm = re.search(rb"/N\s+([0-9]+)", sozluk)
+        fm = re.search(rb"/First\s+([0-9]+)", sozluk)
+        if not nm or not fm:
+            continue
+        n, first = int(nm.group(1)), int(fm.group(1))
+        sayilar = [int(x) for x in acik[:first].split()]
+        if len(sayilar) < 2 * n:
+            continue
+        for k in range(n):
+            no, ofs = sayilar[2 * k], sayilar[2 * k + 1]
+            bitis = sayilar[2 * k + 3] if k + 1 < n else len(acik) - first
+            icerik = acik[first + ofs:first + bitis]
+            onceki = nesneler.get(no)
+            if onceki is None or onceki[0] < konum:
+                nesneler[no] = (konum, icerik)
+            elif onceki[0] == konum and onceki[1] != icerik:
+                return None
+    return {no: icerik for no, (_, icerik) in nesneler.items()}
+
+
+def pdf_sayfa_sayisi(yol):
+    """(sayı ya da None, açıklama)"""
+    try:
+        veri = pathlib.Path(yol).read_bytes()
+    except OSError as e:
+        return None, f"okunamadı ({e.strerror})"
+    if b"/Encrypt" in veri:
+        return None, "PDF şifreli, sayfa ağacı okunamıyor"
+    nesneler = _pdf_nesneleri(veri)
+    if nesneler is None:
+        return None, "aynı nesne numarası çelişkili biçimde birden çok kez tanımlı"
+    kokler = re.findall(rb"/Root\s+([0-9]+)\s+[0-9]+\s+R", veri)
+    if not kokler:
+        return None, "PDF'te /Root bulunamadı"
+    katalog = nesneler.get(int(kokler[-1]))
+    if katalog is None:
+        return None, "katalog nesnesi bulunamadı"
+    pm = re.search(rb"/Pages\s+([0-9]+)\s+[0-9]+\s+R", katalog)
+    if not pm:
+        return None, "katalogda /Pages yok"
+    kok_no = int(pm.group(1))
+    kok = nesneler.get(kok_no)
+    if kok is None:
+        return None, "sayfa ağacı kökü bulunamadı"
+    cm = re.search(rb"/Count\s+([0-9]+)", kok)
+    if not cm:
+        return None, "sayfa ağacında /Count yok"
+    count = int(cm.group(1))
+    # ağacı yürü
+    yaprak = 0
+    gorulen = set()
+    yigin = [kok_no]
+    while yigin:
+        no = yigin.pop()
+        if no in gorulen:
+            return None, "sayfa ağacında döngü var"
+        gorulen.add(no)
+        d = nesneler.get(no)
+        if d is None:
+            return None, f"sayfa ağacında {no} numaralı nesne bulunamadı"
+        km = re.search(rb"/Kids\s*\[(.*?)\]", d, re.S)
+        if re.search(rb"/Type\s*/Page(?![A-Za-z])", d) or not km:
+            yaprak += 1
+            continue
+        yigin.extend(int(r) for r in REF.findall(km.group(1)))
+    if yaprak != count:
+        return None, f"PDF'teki /Count ({count}) ile sayılan sayfalar ({yaprak}) tutmuyor"
+    return count, "PDF'in sayfa ağacından (/Count ve /Kids) sayıldı"
+
+
+# ---------------------------------------------------------------- kontroller
+
+def dosya_kontrol(yol, ad, yer):
+    """Dosya var ve boş değilse True."""
+    if not yol.is_file():
+        eksik(f"{ad} yok ({yer})")
+        return False
+    n = yol.stat().st_size
+    if n == 0:
+        eksik(f"{ad} boş, 0 bayt ({yer})")
+        return False
+    return True
+
+
+def pdf_kontrol(yol, ad):
+    if not dosya_kontrol(yol, ad, "teslim/ — rapor için: python3 -I araclar/rapor_yap.py"):
+        return
+    with open(yol, "rb") as f:
+        bas = f.read(4)
+    if bas != b"%PDF":
+        hata(f"{ad} bir PDF değil (%PDF ile başlamıyor)")
+        return
+    sayi, nasil = pdf_sayfa_sayisi(yol)
+    if sayi is None:
+        hata(f"{ad} sayfa sayısı belirlenemedi: {nasil}. PDF'i açıp elle bakın (en fazla {MAX_SAYFA}).")
+    elif sayi < 1:
+        hata(f"{ad} 0 sayfa: PDF boş ({nasil})")
+    elif sayi > MAX_SAYFA:
+        hata(f"{ad} {sayi} sayfa, sınır {MAX_SAYFA} sayfa ({nasil})")
+    else:
+        tamam(f"{ad} ({boyut(yol.stat().st_size)}, {sayi} sayfa; sınır {MAX_SAYFA}; {nasil})")
+
+
+def yakalama_kontrol(yol, ad, protokol, tshark):
+    if not dosya_kontrol(yol, ad, "Masaüstü"):
+        return
+    with open(yol, "rb") as f:
+        bas = f.read(4)
+    if bas != PCAPNG_MAGIC:
+        hata(f"{ad} pcapng değil (ilk 4 bayt 0A0D0D0A değil). Wireshark'ta .pcapng olarak kaydedin.")
+        return
+    if tshark is None:
+        tamam(f"{ad} ({boyut(yol.stat().st_size)}, pcapng başlığı doğru; içerik kontrolü atlandı)")
+        return
+    try:
+        r = subprocess.run([tshark, "-n", "-r", str(yol), "-Y", protokol, "-T", "fields", "-e", "frame.number"],
+                           capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        hata(f"{ad} tshark ile okunamadı ({e.__class__.__name__})")
+        return
+    neden = (r.stderr.strip().splitlines() or [""])[-1].strip()[:300].rstrip(".")
+    if r.returncode != 0:
+        hata(f"{ad} tshark ile sonuna kadar okunamadı (çıkış kodu {r.returncode})"
+             + (f": {neden}" if neden else "") + ". Wireshark'ta açıp yeniden kaydedin.")
+        return
+    adet = sum(1 for s in r.stdout.splitlines() if s.strip())
+    if adet == 0:
+        hata(f"{ad} içinde hiç {protokol.upper()} paketi yok" + (f" (tshark: {neden})" if neden else ""))
+        return
+    tamam(f"{ad} ({boyut(yol.stat().st_size)}, {adet} {protokol.upper()} paketi)")
+
+
+RAPOR_YAP = "python3 -I araclar/rapor_yap.py"
+RAPOR_KAYNAKLARI = ("bilgi.txt", "partc.html", "ai.html")
+SS_ADI = re.compile(r"[0-9]{2}\.(jpg|png)", re.I)
+AYNI_CALISMA_SN = 120
+
+
+def rapor_kontrol(proje, pdf_yol):
+    """rapor/rapor.html taslak mı, PDF kaynaklarından eski mi, ikisi aynı çalıştırmadan mı."""
+    rapor = proje / "rapor"
+    html = rapor / "rapor.html"
+    if not html.is_file():
+        hata(f"rapor/rapor.html yok; raporun bitip bitmediği bilinemiyor. Önce {RAPOR_YAP} çalıştırın")
+    else:
+        metin = html.read_text(encoding="utf-8")
+        taslak = []
+        if re.search(r"TASLAK", metin, re.I):
+            taslak.append("'TASLAK' yazısı var")
+        if re.search(r"Lorem\s+ipsum", metin, re.I):
+            taslak.append("'Lorem ipsum' yer tutucusu var")
+        eksik_ss = sorted({int(x) for x in re.findall(r"screenshot\s+(\d+)\s+missing", metin, re.I)})
+        if eksik_ss:
+            taslak.append("eksik ekran görüntüleri: " + ", ".join(f"{x:02d}" for x in eksik_ss))
+        if taslak:
+            hata("rapor/rapor.html hâlâ TASLAK: " + "; ".join(taslak)
+                 + f". Raporu bitirip {RAPOR_YAP} çalıştırın")
+        else:
+            tamam("rapor/rapor.html taslak değil (TASLAK, Lorem ipsum, eksik ekran görüntüsü yok)")
+    if not pdf_yol.is_file():
+        return
+    t_pdf = pdf_yol.stat().st_mtime
+    kaynaklar = [rapor / ad for ad in RAPOR_KAYNAKLARI]
+    if (rapor / "ss").is_dir():
+        kaynaklar += sorted(p for p in (rapor / "ss").iterdir() if SS_ADI.fullmatch(p.name))
+    yeniler = [p for p in kaynaklar if p.is_file() and p.stat().st_mtime > t_pdf]
+    sorun = False
+    if yeniler:
+        sorun = True
+        en = max(yeniler, key=lambda p: p.stat().st_mtime)
+        ek = f" (ve {len(yeniler) - 1} dosya daha)" if len(yeniler) > 1 else ""
+        hata(f"{pdf_yol.name} eski: {en.relative_to(proje)}{ek} PDF'ten sonra değişmiş."
+             f" Önce {RAPOR_YAP} çalıştırın")
+    if html.is_file():
+        fark = abs(html.stat().st_mtime - t_pdf)
+        if fark > AYNI_CALISMA_SN:
+            sorun = True
+            hata(f"rapor/rapor.html ile {pdf_yol.name} aynı çalıştırmadan değil ({fark:.0f} sn fark;"
+                 f" en fazla {AYNI_CALISMA_SN}). Önce {RAPOR_YAP} çalıştırın")
+    if not sorun and html.is_file():
+        tamam(f"{pdf_yol.name} kaynaklarından yeni, rapor/rapor.html ile aynı çalıştırmadan")
+
+
+def teslim_kopya_kontrol(kaynak, hedef):
+    """teslim/ içinde Masaüstündekinden farklı ve DAHA YENİ bir kopya varsa durdurur."""
+    if not kaynak.is_file() or not hedef.is_file() or kaynak.resolve() == hedef.resolve():
+        return
+    if hedef.stat().st_mtime > kaynak.stat().st_mtime and sha256(hedef) != sha256(kaynak):
+        hata(f"teslim/{hedef.name} Masaüstündekinden farklı ve DAHA YENİ. Hangisi doğru?"
+             f" Masaüstündeki doğruysa teslim/{hedef.name} dosyasını kendiniz kaldırın;"
+             f" teslim/ içindeki doğruysa onu Masaüstüne kopyalayın. Sonra tekrar çalıştırın")
+
+
+def config_kontrol(yol, ad, cihaz, n):
+    if not dosya_kontrol(yol, ad, "teslim/ — kaydetmek için: araclar/kaydet " + cihaz):
+        return
+    try:
+        satirlar = [s.rstrip() for s in yol.read_text(encoding="utf-8", errors="replace").splitlines()]
+    except OSError as e:
+        hata(f"{ad} okunamadı ({e.strerror})")
+        return
+    beklenen = f"hostname {cihaz}-{n}"
+    eksikler = []
+    if beklenen not in satirlar:
+        bulunan = next((s for s in satirlar if s.startswith("hostname ")), None)
+        eksikler.append(f"'{beklenen}' satırı yok" + (f" (bulunan: '{bulunan}')" if bulunan else ""))
+    if "end" not in satirlar:
+        eksikler.append("'end' satırı yok (show running-config çıktısı tam değil)")
+    if eksikler:
+        hata(f"{ad}: " + "; ".join(eksikler))
+    else:
+        tamam(f"{ad} ({beklenen}, end var)")
+
+
+# ---------------------------------------------------------------- yazma adımları
+
+def kopyala(kaynak, hedef, kaynak_sha):
+    """Kaynağı hedefe bayt bayt kopyalar; SHA-256 doğrular. Kaynağa dokunmaz."""
+    if hedef.exists():
+        if hedef.is_file() and sha256(hedef) == kaynak_sha:
+            tamam(f"teslim/{hedef.name} zaten aynı (SHA-256 eşit)")
+            return True
+        damga = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        eski = hedef.with_name(f"{hedef.name}.eski-{damga}")
+        os.rename(hedef, eski)
+        yaz("UYARI", f"teslim/{hedef.name} farklıydı; eskisi teslim/{eski.name} adıyla saklandı")
+    gecici = hedef.with_name(f".{hedef.name}.kopyalaniyor")
+    try:
+        shutil.copyfile(kaynak, gecici)
+        if sha256(gecici) != kaynak_sha:
+            hata(f"teslim/{hedef.name} kopyası kaynakla aynı değil (SHA-256)")
+            return False
+        os.replace(gecici, hedef)
+    finally:
+        if gecici.exists():
+            os.remove(gecici)  # yalnızca bu aracın geçici dosyası
+    tamam(f"teslim/{hedef.name} kopyalandı (SHA-256 eşit)")
+    return True
+
+
+def zip_yap(zip_yol, girdiler, beklenen_sha):
+    """girdiler: [(arşivdeki_ad, dosya_yolu)], tümü kök düzeyde."""
+    gecici = zip_yol.with_name(f".{zip_yol.name}.yaziliyor")
+    try:
+        return _zip_yaz_dogrula(zip_yol, gecici, girdiler, beklenen_sha)
+    finally:
+        if gecici.exists():
+            os.remove(gecici)  # yalnızca bu aracın geçici dosyası
+
+
+def _zip_yaz_dogrula(zip_yol, gecici, girdiler, beklenen_sha):
+    with zipfile.ZipFile(gecici, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        for ad, yol in girdiler:
+            st = yol.stat()
+            zaman = datetime.datetime.fromtimestamp(st.st_mtime)
+            if zaman.year < 1980:
+                zaman = datetime.datetime(1980, 1, 1)
+            zi = zipfile.ZipInfo(ad, date_time=zaman.timetuple()[:6])
+            zi.compress_type = zipfile.ZIP_DEFLATED
+            zi.external_attr = 0o100644 << 16
+            with open(yol, "rb") as src, zf.open(zi, "w") as dst:
+                shutil.copyfileobj(src, dst, 1 << 20)
+    # yeniden aç ve doğrula
+    beklenen = sorted(ad for ad, _ in girdiler)
+    sorun = []
+    print()
+    print(f"ZIP içeriği ({len(girdiler)} dosya):")
+    with zipfile.ZipFile(gecici) as zf:
+        adlar = zf.namelist()
+        if sorted(adlar) != beklenen or len(adlar) != len(set(adlar)):
+            sorun.append(f"ZIP içindeki adlar beklenenden farklı: {adlar}")
+        bozuk = zf.testzip()
+        if bozuk is not None:
+            sorun.append(f"ZIP içinde bozuk girdi: {bozuk}")
+        for zi in zf.infolist():
+            h = hashlib.sha256()
+            with zf.open(zi) as f:
+                for parca in iter(lambda: f.read(1 << 20), b""):
+                    h.update(parca)
+            esit = h.hexdigest() == beklenen_sha.get(zi.filename)
+            print(f"  {zi.filename:<24} {boyut(zi.file_size):>9}  {'SHA-256 eşit' if esit else 'SHA-256 FARKLI'}")
+            if not esit:
+                sorun.append(f"{zi.filename} ZIP içinde kaynağıyla aynı değil")
+    if sorun:
+        for s in sorun:
+            hata(s)
+        return False
+    eski_vardi = zip_yol.exists()
+    os.replace(gecici, zip_yol)  # varsa eski ZIP'in yerine geçer
+    if eski_vardi:
+        yaz("BİLGİ", f"eski {zip_yol.name} yenisiyle değiştirildi")
+    return True
+
+
+# ---------------------------------------------------------------- ana akış
+
+TSHARK_YOK = " DİKKAT: tshark yok, yakalamaların (.pcapng) içeriği KONTROL EDİLMEDİ; dördünü Wireshark'ta açıp bakın."
+
+
+def eski_zip_uyar(durum):
+    """Bu çalıştırmada yapılmamış eski bir ITN_<no>.zip varsa tek satır uyarı (silmez)."""
+    teslim, no = durum.get("teslim"), durum.get("no")
+    if teslim is None:
+        return
+    try:
+        zipler = [teslim / f"ITN_{no}.zip"] if no else sorted(teslim.glob("ITN_*.zip"))
+        zipler = [z.name for z in zipler if z.exists()]
+    except OSError:
+        return
+    if zipler:
+        yaz("UYARI", f"teslim/ içindeki {', '.join(zipler)} ÖNCEKİ bir çalıştırmadan kalma,"
+                     " bu çalıştırmada yapılmadı: YÜKLEMEYİN")
+
+
+def bitir(durum, metin, kod=1):
+    """Son satır. Başarısız yolda ve --dry ile önce eski ZIP uyarısı verir."""
+    eski_zip_uyar(durum)
+    if durum.get("tshark", "") is None:
+        metin += TSHARK_YOK
+    print(metin)
+    return kod
+
+
+def main():
+    try:
+        sys.stdout.reconfigure(errors="replace")
+    except AttributeError:
+        pass
+    ap = argparse.ArgumentParser(description="Teslim ZIP'ini kontrol eder ve hazırlar.")
+    ap.add_argument("--dry", action="store_true", help="yalnızca kontrol et, hiçbir şey yazma")
+    ap.add_argument("--masaustu", default="/Users/dogukan/Desktop",
+                    help=".pkt ve dört .pcapng'nin olduğu klasör (varsayılan: %(default)s)")
+    ap.add_argument("--proje", default=str(pathlib.Path(__file__).resolve().parent.parent),
+                    help="proje klasörü (varsayılan: %(default)s)")
+    ap.add_argument("--tshark", default=TSHARK, help=argparse.SUPPRESS)  # yalnızca test için
+    a = ap.parse_args()
+    durum = {}
+    try:
+        return calis(a, durum)
+    except (OSError, UnicodeDecodeError) as e:
+        print()
+        yaz("HATA", " ".join(f"beklenmeyen okuma/yazma hatası: {e.__class__.__name__}: {e}".split()))
+        return bitir(durum, "ZIP YAPILMADI: yukarıdaki HATA satırındaki dosyayı düzeltip tekrar çalıştırın.")
+
+
+def calis(a, durum):
+    durum["tshark"] = a.tshark if (a.tshark and os.path.isfile(a.tshark) and os.access(a.tshark, os.X_OK)) else None
+    tshark = durum["tshark"]
+    masaustu = pathlib.Path(a.masaustu).expanduser().resolve()
+    proje = pathlib.Path(a.proje).expanduser().resolve()
+    teslim = (proje / "teslim").resolve()
+    durum["teslim"] = teslim
+
+    no, ad_dolu, neden = bilgi_oku(proje)
+    if no is None:
+        yaz("HATA", neden)
+        return bitir(durum, "\nZIP YAPILMADI. Önce öğrenci numarasını rapor/bilgi.txt dosyasına yazın.")
+    if len(no) < 2:
+        yaz("HATA", f"öğrenci numarası çok kısa: {no}")
+        return bitir(durum, "\nZIP YAPILMADI. rapor/bilgi.txt içindeki öğrenci numarasını düzeltin.")
+    durum["no"] = no
+    n = str(int(no[-2:]))
+    print(f"Öğrenci No {no}, N = {n}{'   (KURU ÇALIŞMA: hiçbir şey yazılmayacak)' if a.dry else ''}")
+    print()
+
+    if not ad_dolu:
+        yaz("UYARI", "rapor/bilgi.txt 'Ad Soyad' boş (ZIP'i engellemez; kapak sayfasını kontrol edin)")
+
+    # yazılacak klasör Masaüstünün içinde olmamalı (teslim yukarıda çözümlendi)
+    if teslim == masaustu or masaustu in teslim.parents:
+        yaz("HATA", f"teslim klasörü Masaüstü içinde ({teslim}); buraya yazılmaz")
+        return bitir(durum, "\nZIP YAPILMADI: teslim/ klasörü Masaüstünün dışında olmalı.")
+
+    pkt_ad = f"{no}.pkt"
+    pdf_ad = f"{no}_report.pdf"
+    masaustu_dosyalari = [pkt_ad] + [ad for ad, _ in YAKALAMALAR]
+    teslim_dosyalari = [pdf_ad] + [f"{c}.txt" for c in CIHAZLAR]
+
+    if dosya_kontrol(masaustu / pkt_ad, pkt_ad, "Masaüstü"):
+        tamam(f"{pkt_ad} ({boyut((masaustu / pkt_ad).stat().st_size)}, Masaüstü)")
+    for ad, protokol in YAKALAMALAR:
+        yakalama_kontrol(masaustu / ad, ad, protokol, tshark)
+    if tshark is None:
+        yaz("BİLGİ", "tshark bulunamadı: yakalamaların içerik (paket) kontrolü atlandı")
+    for ad in masaustu_dosyalari:
+        teslim_kopya_kontrol(masaustu / ad, teslim / ad)
+    pdf_kontrol(teslim / pdf_ad, pdf_ad)
+    rapor_kontrol(proje, teslim / pdf_ad)
+    for c in CIHAZLAR:
+        config_kontrol(teslim / f"{c}.txt", f"{c}.txt", c, n)
+    if (teslim / "rapor_taslak.pdf").exists():
+        yaz("BİLGİ", "teslim/rapor_taslak.pdf ZIP'e konmayacak (taslak, dahil değil)")
+
+    print()
+    if sorunlar:
+        return bitir(durum, f"ZIP YAPILMADI: {len(sorunlar)} sorun var. Yukarıdaki EKSIK/HATA satırlarını düzeltip tekrar çalıştırın.")
+    if a.dry:
+        return bitir(durum, "KURU ÇALIŞMA: tüm kontroller TAMAM. Hiçbir şey yazılmadı. ZIP için --dry olmadan çalıştırın.", 0)
+
+    # kopyala ve ZIP'le
+    sha = {}
+    for ad in masaustu_dosyalari:
+        sha[ad] = sha256(masaustu / ad)
+    for ad in teslim_dosyalari:
+        sha[ad] = sha256(teslim / ad)
+    for ad in masaustu_dosyalari:
+        if (masaustu / ad).resolve() == (teslim / ad).resolve():
+            continue
+        if not kopyala(masaustu / ad, teslim / ad, sha[ad]):
+            return bitir(durum, "\nZIP YAPILMADI: kopyalama doğrulanamadı.")
+
+    zip_yol = teslim / f"ITN_{no}.zip"
+    girdiler = [(ad, teslim / ad) for ad in [pkt_ad, pdf_ad] + [f"{c}.txt" for c in CIHAZLAR]
+                + [ad for ad, _ in YAKALAMALAR]]
+    if not zip_yap(zip_yol, girdiler, sha):
+        return bitir(durum, "\nZIP YAPILMADI: ZIP doğrulanamadı.")
+    durum["teslim"] = None  # eski ZIP artık yenisiyle değişti; uyarı gerekmez
+    print()
+    print(f"ZIP: {zip_yol}  ({boyut(zip_yol.stat().st_size)})")
+    if tshark is None:
+        print(f"HAZIR: ITN_{no}.zip yüklemeye hazır (9 dosya, ZIP doğrulandı).{TSHARK_YOK}")
+    else:
+        print(f"HAZIR: ITN_{no}.zip yüklemeye hazır (9 dosya, hepsi doğrulandı).")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
