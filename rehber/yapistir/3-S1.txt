@@ -1,0 +1,26 @@
+enable
+configure terminal
+hostname S1-84
+banner motd #Authorized access only - TechPark 84#
+enable secret class
+service password-encryption
+line console 0
+password cisco
+login
+exit
+ip domain-name company84.local
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+username admin secret cisco84
+line vty 0 4
+password cisco
+login local
+transport input ssh
+exit
+interface vlan 1
+ip address 192.168.84.2 255.255.255.192
+no shutdown
+exit
+ip default-gateway 192.168.84.1
+end
+copy running-config startup-config

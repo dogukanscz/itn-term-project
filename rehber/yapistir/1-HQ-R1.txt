@@ -1,0 +1,57 @@
+enable
+configure terminal
+hostname HQ-R1-84
+banner motd #Authorized access only - TechPark 84#
+enable secret class
+service password-encryption
+line console 0
+password cisco
+login
+exit
+ip domain-name company84.local
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+username admin secret cisco84
+line vty 0 4
+password cisco
+login local
+transport input ssh
+exit
+ipv6 unicast-routing
+interface g0/0
+description Link to Engineering LAN
+ip address 192.168.84.1 255.255.255.192
+ipv6 address 2001:DB8:184:1::1/64
+ipv6 address FE80::1 link-local
+no shutdown
+interface g0/1
+description Link to Sales LAN
+ip address 192.168.84.65 255.255.255.224
+ipv6 address 2001:DB8:184:2::1/64
+ipv6 address FE80::1 link-local
+no shutdown
+interface g0/2
+description WAN link to OPS-R2
+ip address 192.168.84.129 255.255.255.252
+ipv6 address 2001:DB8:184:5::1/64
+ipv6 address FE80::1 link-local
+no shutdown
+exit
+ip dhcp excluded-address 192.168.84.1 192.168.84.10
+ip dhcp excluded-address 192.168.84.65 192.168.84.74
+ip dhcp pool ENG-POOL
+network 192.168.84.0 255.255.255.192
+default-router 192.168.84.1
+dns-server 192.168.84.126
+domain-name company84.local
+exit
+ip dhcp pool SALES-POOL
+network 192.168.84.64 255.255.255.224
+default-router 192.168.84.65
+dns-server 192.168.84.126
+domain-name company84.local
+exit
+ip route 0.0.0.0 0.0.0.0 192.168.84.130
+ipv6 route ::/0 2001:DB8:184:5::2
+end
+copy running-config startup-config

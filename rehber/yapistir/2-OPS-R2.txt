@@ -1,0 +1,43 @@
+enable
+configure terminal
+hostname OPS-R2-84
+banner motd #Authorized access only - TechPark 84#
+enable secret class
+service password-encryption
+line console 0
+password cisco
+login
+exit
+ip domain-name company84.local
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+username admin secret cisco84
+line vty 0 4
+password cisco
+login local
+transport input ssh
+exit
+ipv6 unicast-routing
+interface g0/0
+description Link to Support LAN
+ip address 192.168.84.97 255.255.255.240
+ipv6 address 2001:DB8:184:3::1/64
+ipv6 address FE80::2 link-local
+no shutdown
+interface g0/1
+description Link to Server LAN
+ip address 192.168.84.113 255.255.255.240
+ipv6 address 2001:DB8:184:4::1/64
+ipv6 address FE80::2 link-local
+no shutdown
+interface g0/2
+description WAN link to HQ-R1
+ip address 192.168.84.130 255.255.255.252
+ipv6 address 2001:DB8:184:5::2/64
+ipv6 address FE80::2 link-local
+no shutdown
+exit
+ip route 0.0.0.0 0.0.0.0 192.168.84.129
+ipv6 route ::/0 2001:DB8:184:5::1
+end
+copy running-config startup-config

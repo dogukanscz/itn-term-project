@@ -8,3 +8,7 @@ ITN_*.zip
 
 # Dersin yonergesi (hocanin belgesi): depoya girmez
 ITN_TermProject_Student_Handout*
+
+# teslim paketi ve rapor girdileri (ad, numara, ekran goruntuleri)
+teslim/
+rapor/

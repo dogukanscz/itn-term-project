@@ -1,0 +1,5 @@
+enable
+configure terminal
+hostname S4-84
+end
+copy running-config startup-config
