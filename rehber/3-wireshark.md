@@ -17,7 +17,7 @@ route -n get default
 
 Varsayılan rotayı gösterir. `gateway:` satırı bağlı olduğun ağın router'ı, `interface:` satırı internete çıktığın arayüz (MacBook'ta Wi-Fi genelde `en0`).
 
-Wireshark açılış ekranında bu arayüzü seç (ör. `Wi-Fi: en0`, yanındaki küçük grafik hareket eder). Komutlarda `en0` yerine kendi arayüzünü yaz. `<gateway-ip>` dediğim yer `gateway:` satırındaki adres: evinin ya da okulunun router'ı, projedeki `<ENG-GW>` ile ilgisi yok. VPN açıksa kapat: VPN'de trafik tünelden gider, gerçek ARP ve DHCP'yi göremezsin.
+Wireshark açılış ekranında bu arayüzü seç (ör. `Wi-Fi: en0`, yanındaki küçük grafik hareket eder). Komutlarda `en0` yerine kendi arayüzünü yaz. `<gateway-ip>` dediğim yer `gateway:` satırındaki adres: evinin ya da okulunun router'ı, projedeki `192.168.84.1` ile ilgisi yok. VPN açıksa kapat: VPN'de trafik tünelden gider, gerçek ARP ve DHCP'yi göremezsin.
 
 **Yakala, filtrele, kaydet**
 - Start: sol üstteki mavi köpekbalığı yüzgeci (Start capturing packets). Stop: kırmızı kare. İstediğini gördüğün an durdur, capture kısa olsun.
@@ -33,7 +33,7 @@ whoami
 
 `hostname` bilgisayarın adını, `whoami` oturum açmış kullanıcıyı yazar. Tüm ekranı Cmd+Shift+3 ile al, kırparsan başlık çubuğunu kesme. Wireshark'ı tam ekran moduna alma, başlık çubuğu kaybolur. Hangi görüntülerin gerektiği `4-rapor-teslim.md`'deki listede.
 
-**Önce Packet Tracer'da izle.** Yönergenin ipucu: ARP ve DHCP'yi önce Simulation mode'da (simülasyon modu) izle, mesajlar aynı. Sağ alttan Simulation'a geç, Edit Filters'ta sadece ARP ve DHCP'yi işaretle. PC1 > Desktop > IP Configuration'da Static'e, sonra tekrar DHCP'ye geç. PC1'in Command Prompt'undan `ping <ENG-GW>` at. Play ile ilerle, Event List'teki zarflara tıklayıp katmanlara bak.
+**Önce Packet Tracer'da izle.** Yönergenin ipucu: ARP ve DHCP'yi önce Simulation mode'da (simülasyon modu) izle, mesajlar aynı. Sağ alttan Simulation'a geç, Edit Filters'ta sadece ARP ve DHCP'yi işaretle. PC1 > Desktop > IP Configuration'da Static'e, sonra tekrar DHCP'ye geç. PC1'in Command Prompt'undan `ping 192.168.84.1` at. Play ile ilerle, Event List'teki zarflara tıklayıp katmanlara bak.
 
 ## C1 - ARP (`C1_arp.pcapng`)
 
@@ -136,7 +136,7 @@ ipconfig getifaddr en0
 ## C3 - DNS (`C3_dns.pcapng`)
 
 **Kavram**
-- DNS (Domain Name System) bir ismi IP adresine çevirir. Projede SRV1'in `www.company<N>.local` için yaptığı iş bu.
+- DNS (Domain Name System) bir ismi IP adresine çevirir. Projede SRV1'in `www.company84.local` için yaptığı iş bu.
 - Mac sorguyu ayarlı DNS sunucusuna (resolver) gönderir, bu genelde ev router'ı ya da operatörün sunucusudur.
 - DNS normalde UDP kullanır, sunucu tarafı port 53. Capture'ında bunu kendin doğrula.
 - Bir soru gider, bir cevap gelir, önce bağlantı kurmak gerekmez. Cevap gelmezse istemci kendisi bir süre sonra yeniden sorar.
@@ -173,7 +173,7 @@ nslookup www.mu.edu.tr
 **Anlat**
 1. Response'un kaynak ve hedef portu query'ninkine göre nasıl? Neden?
 2. Cevap hiç gelmeseydi ne olurdu? UDP tekrar dener mi?
-3. Packet Tracer'da PC2 `www.company<N>.local`'ı açarken DNS sorgusunu hangi cihaza gönderir, bunu nereden biliyor?
+3. Packet Tracer'da PC2 `www.company84.local`'ı açarken DNS sorgusunu hangi cihaza gönderir, bunu nereden biliyor?
 
 ## C4 - TCP üçlü el sıkışma (`C4_tcp.pcapng`)
 
@@ -243,7 +243,7 @@ curl -4 http://neverssl.com
 **C3**
 1. Portlar yer değiştirir: query'nin kaynak portu (istemcinin geçici portu) response'un hedef portu olur, 53 öbür tarafta kalır. Sunucu cevabı soran programa böyle ulaştırır. Kendi değerlerinle göster.
 2. UDP tekrar denemez, kaybolan paketi fark etmez. Cevap gelmezse `nslookup` (uygulama) bir süre sonra kendisi yeniden sorar ya da sıradaki DNS sunucusuna geçer.
-3. SRV1'e (`<SRV1-IP>`). PC2 bu adresi DHCP'den aldı: HQ-R1'deki havuzun `dns-server` satırı.
+3. SRV1'e (`192.168.84.126`). PC2 bu adresi DHCP'den aldı: HQ-R1'deki havuzun `dns-server` satırı.
 
 **C4**
 1. SYN veri taşımaz ama bir sıra numarası harcar. Sunucu "sıradaki beklediğim numara bu" diyerek bir fazlasını onaylar.

@@ -86,7 +86,7 @@ Subnetting'in tamamı bu mantık. Ayrıntısı `1-adresleme.md` dosyasında.
 | User EXEC | `Router>` | Bağlanınca buradasın. Sadece basit `show` komutları. |
 | Privileged EXEC | `Router#` | `enable` |
 | Global configuration | `Router(config)#` | `configure terminal` |
-| Interface sub-mode | `Router(config-if)#` | `interface g0/0/0` |
+| Interface sub-mode | `Router(config-if)#` | `interface g0/0` |
 | Line sub-mode | `Router(config-line)#` | `line console 0` veya `line vty 0 4` |
 
 Gezinme komutları:
@@ -108,7 +108,7 @@ Gezinme komutları:
 
 ## Packet Tracer arayüzü
 
-- **Cihaz yerleştirme**: Sol alttaki cihaz kutusundan kategori seç (Network Devices > Routers, Switches; End Devices > PC, Server), modeli (4331, 2960) çalışma alanına sürükle.
+- **Cihaz yerleştirme**: Sol alttaki cihaz kutusundan kategori seç (Network Devices > Routers, Switches; End Devices > PC, Server), modeli (2911, 2960) çalışma alanına sürükle.
 - **Kablo**: Connections (şimşek simgesi) altından kablo tipini seç, iki cihaza tıkla, açılan listeden portu seç. Kablonun iki ucundaki nokta yeşilse bağlantı ayakta, kırmızıysa kapalı (router arayüzleri `no shutdown` verilene kadar kırmızıdır).
 - Router veya switch'e tıklayınca açılan pencerede:
   - **Physical**: Cihazın görüntüsü, açma kapama düğmesi, modül takma.

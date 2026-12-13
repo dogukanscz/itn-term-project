@@ -8,7 +8,7 @@ Bu dosya bir kontrol listesidir. Rapor İngilizce yazılır, tek PDF olur, en fa
 |---|---|---|
 | **Cover Page** | Ad soyad, öğrenci numarası, **N** ve **X**. İlk sayfada, net. N ya da X yanlışsa bütün adres planı yanlış anahtarla notlanır. | 1 |
 | **Part A - Addressing Design** | A1 IPv4 VLSM ve A2 IPv6 tabloların, `degerlerim.md`'deki sütunlarla. | 2 |
-| **Network Topology** | Packet Tracer topoloji ekran görüntüsü: cihaz adları (`-<N>` son ekiyle) ve iki site notu okunur. 2911 kullandıysan bir cümleyle bunu ve kullandığın arayüz adlarını (G0/0, G0/1, G0/2) yaz. | 1 |
+| **Network Topology** | Packet Tracer topoloji ekran görüntüsü: cihaz adları (`-84` son ekiyle) ve iki site notu okunur. Bir cümleyle 2911 kullandığını, nedenini (4331'in modül listesinde yönergedeki `G0/1/0` portunu veren bir NIM yok) ve arayüz adlarını (yönergedeki G0/0/0 → G0/0, G0/0/1 → G0/1, G0/1/0 → G0/2) yaz. | 1 |
 | **Part B - Verification** | B5 ve B6'nın altı ekran görüntüsü (aşağıdaki liste), her birinin altında bir satır açıklama. | 3 |
 | **Part C - Protocol Analysis** | C1-C4: her soruya kendi capture'ından, kendi cümlelerinle cevap ve ekran görüntüsü. | 6 |
 | **AI Use Statement** | Bölüm 3'teki çerçeve. | 1 |
@@ -19,11 +19,11 @@ Sayfa sütunu bir öneridir. Toplam 15'i geçmesin; PDF'i bitirince sayfa sayıs
 
 Packet Tracer:
 
-- [ ] Topoloji: iki router, dört switch, dört PC, bir server, WAN hattı (4331'de G0/1/0, 2911'de G0/2), `HQ site` ve `OPS site` notları
+- [ ] Topoloji: iki router, dört switch, dört PC, bir server, WAN hattı (iki router'ın G0/2 portları arasında), `HQ site` ve `OPS site` notları
 - [ ] PC1'den SRV1'e ping (B5)
 - [ ] PC4'ten PC1'e ping (B5)
-- [ ] PC3'ten `ssh -l admin <S1-SVI>` ve başarılı giriş (`S1-<N>>` prompt'u) (B5)
-- [ ] PC2 Web Browser'ında `http://www.company<N>.local` açılmış (B5)
+- [ ] PC3'ten `ssh -l admin 192.168.84.2` ve başarılı giriş (`S1-84>` prompt'u) (B5)
+- [ ] PC2 Web Browser'ında `http://www.company84.local` açılmış (B5)
 - [ ] PC1'den SRV1'e IPv6 ping (B6)
 - [ ] HQ-R1'de `show ipv6 interface brief` (B6)
 
@@ -48,7 +48,7 @@ Zorunlu bölüm. Hiç AI kullanmasan bile yazılır ("No AI tools were used"). �
 
 Açıkça yazılan kullanım cezalandırılmaz. Gizlenen kullanım mülakatta ortaya çıkarsa akademik dürüstlük kuralları işler. Yönergeye göre izinli: kavramları anlamak, hata mesajlarında yardım, raporun İngilizcesini düzeltmek. Yasak: yapmadığın capture hakkında AI cevabı, kendin kurmadığın `.pkt` ya da kendin almadığın `.pcapng`.
 
-Bu rehberi Claude (Claude Code üzerinden) yazdı; bunu mutlaka belirt. Geri kalanını gerçekte ne için kullandıysan ona göre yaz, yapmadığın bir şeyi ekleme. Örnek prompt olarak gerçekten yazdığın bir mesajı İngilizceye çevirip koy.
+Bu projede Claude (Claude Code üzerinden) üç iş yaptı; üçünü de yaz: çalışma rehberlerini yazdı, Part A adres planını hesapladı, Part B komutlarını hazırlayıp satır satır açıkladı. Senin yaptıklarını da yaz: `.pkt` dosyasını sen kurdun ve komutları sen yazdın, capture'ları sen aldın, Part C cevaplarını kendi capture'larından sen yazdın. Sonradan başka bir iş için de kullanırsan (ör. raporun İngilizcesi) onu ekle; yapmadığın bir şeyi ekleme. Örnek prompt olarak gerçekten yazdığın bir mesajı İngilizceye çevirip koy.
 
 ```
 AI Use Statement
@@ -85,7 +85,7 @@ Rapor (20 puan):
 
 - [ ] W1 (5): HQ-R1, OPS-R2, S1'de hostname, banner, `enable secret`, şifrelenmiş parolalar; SSH v2 çalışıyor, Telnet reddediliyor; S1'e SVI adresinden ulaşılıyor.
 - [ ] W2 (5): Router arayüzleri tabloya uygun ve up; PC4 ve SRV1 statik; iki DHCP pool doğru, PC1-PC3 doğru adres alıyor.
-- [ ] W3 (5): İki default route, HQ ile OPS arası ping, `www.company<N>.local` çözülüyor, HTTP sayfası açılıyor.
+- [ ] W3 (5): İki default route, HQ ile OPS arası ping, `www.company84.local` çözülüyor, HTTP sayfası açılıyor.
 - [ ] W4 (2): Bütün router arayüzlerinde IPv6 adresleri, PC1'den SRV1'e IPv6 ping.
 - [ ] W5 (3): Dört capture Wireshark'ta açılıyor, istenen paketleri içeriyor.
 - [ ] Altı ağ cihazının hepsinde `copy running-config startup-config` yapıldı, `.pkt` kaydedildi. Dosyayı kapatıp açınca ayarlar yerinde.
@@ -132,6 +132,6 @@ Geç teslim cezası handout'ta boş bırakılmış ("__ % per day"). LMS'teki so
 
 ## Anlat cevapları
 
-1. Kendi değerinle cevapla: iki site, beş ağ, her ağın host ihtiyacı ve aldığı blok, gateway'ler, WAN hattının iki ucu.
+1. İki site: HQ (HQ-R1) ve OPS (OPS-R2). Beş ağ, hepsi `192.168.84.0/24` içinden. Engineering 60 host: `192.168.84.0/26`, gateway .1. Sales 25: `.64/27`, gateway .65. Support 12: `.96/28`, gateway .97. Server 10: `.112/28`, gateway .113. WAN 2: `.128/30`, HQ-R1 .129, OPS-R2 .130. Boyların nedeni `1-adresleme.md` Anlat cevapları A1'de.
 2. Kendi config'inle cevapla. Satırların anlamı `2-packet-tracer.md` B4 komut tablosunda.
 3. Kendi capture'ınla cevapla. Mesajların anlamı `3-wireshark.md` C2 Kavram'da.
