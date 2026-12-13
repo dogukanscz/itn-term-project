@@ -7,7 +7,7 @@ Bu kısmı Packet Tracer'da değil, kendi Mac'inde yaparsın. Dört capture (pak
 **Wireshark ve yakalama izni**
 1. Yönerge 4.x istiyor, güncel Stable sürüm ise 5.x. wireshark.org/download sayfasında Old Stable Release (4.x) altındaki macOS Universal Disk Image dosyasını indir, `.dmg`'yi aç, Wireshark'ı Applications'a sürükle. Zaten kuruluysa sürüm Wireshark > About Wireshark'ta yazar.
 2. macOS ağ kartını dinleme iznini normal kullanıcıya vermez. Wireshark bu izni ChmodBPF (açılışta izinleri ayarlayan küçük bir servis) ile alır. `.dmg` içindeki Install ChmodBPF.pkg'yi kur (aynı paket Wireshark > About Wireshark > Folders > macOS Extras'ta da var). Sonra Wireshark'ı kapatıp aç.
-3. Açılış ekranında arayüz listesi yerine "You don't have permission to capture on local interfaces" yazıyorsa Mac'i yeniden başlat. Düzelmezse ChmodBPF'yi tekrar kur ve System Settings > General > Login Items & Extensions içinde ChmodBPF (Wireshark Foundation) kapalıysa aç.
+3. Açılış ekranında arayüz listesi yerine "You don't have permission to capture on local interfaces" yazıyorsa Mac'i yeniden başlat. Düzelmezse ChmodBPF'yi tekrar kur ve Sistem Ayarları > Genel > Giriş Öğeleri ve Uzantılar (System Settings > General > Login Items & Extensions) içinde ChmodBPF (Wireshark Foundation) kapalıysa aç.
 
 **Arayüz.** İnternete çıktığın arayüzde yakalarsın.
 
@@ -111,7 +111,7 @@ ipconfig getifaddr en0
 
 2. Stop'a bas. Filtre: `dhcp`. Başta bir DHCP Release görmen normal: yönergedeki "release and renew"in release kısmı, dört DORA mesajından biri değil.
 3. Discover ve Offer yoksa capture açıkken yedek yollardan birini dene:
-   - System Settings > Wi-Fi > bağlı ağın yanındaki Details... > Forget This Network..., sonra ağa şifreyle yeniden bağlan. macOS ağı unuturken o ağın kirasını da siler.
+   - Sistem Ayarları > Wi-Fi > bağlı ağın yanındaki Ayrıntılar... > Bu Ağı Unut... (System Settings > Wi-Fi > Details... > Forget This Network...), sonra ağa şifreyle yeniden bağlan. macOS ağı unuturken o ağın kirasını da siler.
    - Daha önce hiç bağlanmadığın bir ağa bağlan (ör. telefonunun hotspot'u).
 4. Export Specified Packets > Displayed > `C2_dhcp.pcapng`. `ipconfig set` geçici bir ayardır, bağlantı sonra tuhaf davranırsa Mac'i yeniden başlat.
 5. Cevapları bul:
@@ -193,18 +193,12 @@ nslookup www.mu.edu.tr
 1. Start'a bas, sonra terminalde:
 
 ```
-curl http://neverssl.com
+curl http://example.com
 ```
 
 Siteye HTTP isteği gönderir, gelen sayfayı (HTML) terminale yazar. Önce bir DNS sorgusu da yapar, `tcp.port == 80` filtresi onu gizler. `http://` şart: `https` olsaydı içerik şifreli olurdu ve HTTP satırlarını okuyamazdın.
 
-Komut 10-15 saniye takılırsa (bazı ağlarda IPv6 çalışmaz) Ctrl+C ile kes, capture'ı yeniden başlat (Capture > Restart) ve sadece IPv4 ile dene:
-
-```
-curl -4 http://neverssl.com
-```
-
-`-4`: curl'e sadece IPv4 kullanmasını söyler.
+Yönerge "`http://neverssl.com` gibi düz HTTP bir site" diyor; `example.com` da düz HTTP ve bu ağda hemen bağlanıyor (neverssl.com takılıp capture'a tekrarlanan SYN'ler sokuyordu). Komut 10 saniye takılırsa ya da `curl: (` ile başlayan bir hata yazarsa Ctrl+C ile kes, capture'ı yeniden başlat (Capture > Restart) ve aynı komutu yeniden çalıştır; yine olmazsa Claude Code'a söyle.
 
 2. Sayfa terminale gelince Stop'a bas. Filtre: `tcp.port == 80` (kaynak ya da hedef portu 80 olan TCP paketleri). Export Specified Packets > Displayed > `C4_tcp.pcapng`.
 3. curl'ün bağlantısını ayır: Protocol sütununda HTTP yazan isteğe sağ tıkla > Follow > TCP Stream (ya da Analyze > Follow > TCP Stream). Açılan pencere soru (4) için. Wireshark filtreyi o bağlantıya çevirir (`tcp.stream eq ...`), listede arka plandaki başka port 80 trafiği kalmaz. Pencereyi Close ile kapat, filtre kalır.
@@ -232,7 +226,7 @@ curl -4 http://neverssl.com
 
 **C1**
 1. Cevap veren cihaz request'in Sender MAC alanından seni zaten öğrendi. Herkese yayına gerek yok, doğrudan sana gönderir.
-2. Terminalde `ifconfig en0` çıktısındaki `ether` satırıyla karşılaştır, kendi değerinle cevapla. Farklıysa: macOS Wi-Fi'da her ağ için ayrı bir özel adres (Private Wi-Fi address) kullanabilir, System Settings > Wi-Fi > Details'te görünür.
+2. Terminalde `ifconfig en0` çıktısındaki `ether` satırıyla karşılaştır, kendi değerinle cevapla. Farklıysa: macOS Wi-Fi'da her ağ için ayrı bir özel adres (Özel Wi-Fi adresi / Private Wi-Fi address) kullanabilir, Sistem Ayarları > Wi-Fi > Ayrıntılar'da görünür.
 3. Gateway'in MAC'ini. `google.com` başka bir ağda: Mac paketi önce gateway'e çerçeveler, router IP'ye bakıp ileri gönderir. ARP sadece yerel ağ içinde çalışır.
 
 **C2**

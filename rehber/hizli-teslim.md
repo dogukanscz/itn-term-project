@@ -106,7 +106,7 @@ Arayüzün `Wi-Fi: en0`, gateway'in `192.168.1.1`. Başka bir ağa geçtiysen Te
 **Bir kez hazırla:**
 - **Kimlik penceresi:** Terminal aç, `hostname; whoami` yaz. Bu pencereye başka komut yazma. Köşesinden çekip küçült (Dock'a gönderme), ekranın sağ kenarına koy.
 - **Komut penceresi:** Cmd+N ile ikinci bir Terminal penceresi aç; capture komutlarını buraya yazarsın.
-- **Wireshark:** tam ekran yapma; kimlik penceresinin üstüne binmeyecek kadar daralt. Yazıyı bir kez büyüt (View > Zoom In). View menüsünde Packet Bytes'ın işaretini kaldır, paket listesi ile detay paneli arasındaki çizgiyi yukarı sürükle: detay paneli pencerenin yarısından büyük olsun.
+- **Wireshark:** tam ekran yapma; kimlik penceresinin üstüne binmeyecek kadar daralt. Yazıyı bir kez büyüt (View > Zoom > Zoom In). View menüsünde Packet Bytes'ın işaretini kaldır, paket listesi ile detay paneli arasındaki çizgiyi yukarı sürükle: detay paneli pencerenin yarısından büyük olsun.
 - Wireshark görüntülerinin hepsi **tüm ekran**: Cmd+Shift+3. Her birinde kimlik penceresindeki `hostname` ve `whoami` çıktısı görünmeli; görünmüyorsa puan gider.
 
 **Her capture'da aynı akış:** `Wi-Fi: en0` seç > Start (mavi yüzgeç) > terminal komutları > Stop (kırmızı kare) > filtreyi yaz, Enter > ekran görüntüleri > File > Export Specified Packets > **Displayed** seçili > Masaüstü'ne verilen adla kaydet. Sonraki capture'ı başlatırken Wireshark kaydetmek isteyip istemediğini sorarsa **Continue without Saving** seç; dosya zaten Export ile kaydedildi.
@@ -116,9 +116,9 @@ Arayüzün `Wi-Fi: en0`, gateway'in `192.168.1.1`. Başka bir ağa geçtiysen Te
 | C1 | `sudo arp -a -d` sonra `ping -c 3 192.168.1.1` | `arp` | `C1_arp.pcapng` |
 | C2 | `sudo ipconfig set en0 NONE`, 3 saniye bekle, `sudo ipconfig set en0 DHCP`, sonra `ipconfig getifaddr en0` (adres yazana kadar) | `dhcp` | `C2_dhcp.pcapng` |
 | C3 | `nslookup www.mu.edu.tr` | `dns` | `C3_dns.pcapng` |
-| C4 | `curl http://neverssl.com` (takılırsa Ctrl+C, `curl -4 http://neverssl.com`) | `tcp.port == 80` | `C4_tcp.pcapng` |
+| C4 | `curl http://example.com` (takılırsa Ctrl+C, Capture > Restart, aynı komut yeniden) | `tcp.port == 80` | `C4_tcp.pcapng` |
 
-C2 sırasında internet birkaç saniye kesilir; Claude Code o an cevap vermeyebilir, normal. `ipconfig getifaddr en0` adres yazdıktan sonra da internet gelmezse menü çubuğundan Wi-Fi'ı kapatıp aç; yine olmazsa Mac'i yeniden başlat, sonra C3'ten devam et. C2'de listede Discover, Offer, Request, ACK dördü de olmalı. Yalnız Request ve ACK varsa: System Settings > Wi-Fi > ağın Details > Forget This Network, capture açıkken şifreyle yeniden bağlan.
+C2 sırasında internet birkaç saniye kesilir; Claude Code o an cevap vermeyebilir, normal. `ipconfig getifaddr en0` adres yazdıktan sonra da internet gelmezse menü çubuğundan Wi-Fi'ı kapatıp aç; yine olmazsa Mac'i yeniden başlat, sonra C3'ten devam et. C2'de listede Discover, Offer, Request, ACK dördü de olmalı. Yalnız Request ve ACK varsa: Sistem Ayarları > Wi-Fi > ağın Ayrıntılar'ı > Bu Ağı Unut, capture açıkken şifreyle yeniden bağlan.
 
 **Ekran görüntüleri (8 tane, bu sırayla).** Detay panelinde söylenen satırı küçük oka tıklayıp aç; istenen satırlar görünmüyorsa paneli kaydır, onlar görünürken çek.
 
