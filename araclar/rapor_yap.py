@@ -182,7 +182,7 @@ def build():
 <h1>Part B: Verification</h1>
 {fig('02', 'B5. Ping from PC1 (Engineering, DHCP client) to SRV1, 192.168.84.126. In the first run two requests time out while ARP resolves the path; the repeated ping has 0% loss.', 'full')}
 {fig('03', f'B5. Ping from PC4 (192.168.84.110, Support) to PC1 ({pc1}).', 'full')}
-{fig('04', 'B5. <code>ssh -l admin 192.168.84.2</code> from PC3 (Sales): login succeeds and the S1-84 prompt appears.', 'full')}
+{fig('04', 'B5. <code>ssh -l admin 192.168.84.2</code> from PC3 (Sales): the first password attempt is rejected, the second one succeeds and the S1-84 prompt appears.', 'full')}
 {fig('05', 'B5. PC2 web browser opens http://www.company84.local: SRV1 resolves the name (DNS A record) and serves the page (HTTP).', 'full')}
 {fig('06', 'B6. IPv6 ping from PC1 to SRV1, 2001:DB8:184:4::A.', 'full')}
 {fig('07', 'B6. <code>show ipv6 interface brief</code> on HQ-R1: three interfaces up, each with FE80::1 and its global address.', 'full')}
@@ -194,7 +194,7 @@ def build():
 {partc}
 </section>
 
-<section class="first">
+<section>
 <h1>AI Use Statement</h1>
 {ai}
 </section>
