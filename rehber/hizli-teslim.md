@@ -2,7 +2,7 @@
 
 Sıra: 1 Packet Tracer (60-80 dk) → 2 Wireshark (30-40 dk) → 3 cevaplar ve rapor (40 dk) → 4 ZIP ve yükleme. Komutların ne yaptığı `2-packet-tracer.md` içinde satır satır yazıyor; onu teslimden sonra çalışırsın.
 
-Ekran görüntüleri Masaüstü'ne düşsün, adlarına dokunma; ben toplayıp rapora yerleştiririm. **Listedeki sırayla al.**
+Ekran görüntüleri Masaüstü'ne düşsün, adlarına dokunma; ben toplayıp rapora yerleştiririm. **Listedeki sırayla al.** Bir görüntüyü yeniden alırsan eskisini hemen Çöp'e at. İkinci ekran bağlıysa Wireshark kısmından önce çıkar.
 
 ## 1. Packet Tracer
 
@@ -18,15 +18,17 @@ Ekran görüntüleri Masaüstü'ne düşsün, adlarına dokunma; ben toplayıp r
 | HQ-R1 `G0/2` - OPS-R2 `G0/2` | Copper Cross-Over |
 
 3. İki not: üst çubuktan Place Note (N tuşu), HQ tarafına `HQ site`, OPS tarafına `OPS site`.
+4. **File > Save As**: konum `teslim` klasörü (`/Volumes/DEV_SSD/computer-networks/teslim`; kaydetme penceresinde Cmd+Shift+G ile bu yolu yapıştırabilirsin), dosya adı öğrenci numaran, `.pkt`. Sonra arada Cmd+S.
 
 ### 1.2 Komutlar: cihaz başına tek yapıştırma
 
-Her cihaz için aynı dört adım:
+Her cihaz için aynı beş adım:
 
-1. Claude Code'da soldaki komutu yaz (blok panoya kopyalanır).
+1. Claude Code'da aşağıdaki tabloda o cihazın satırındaki komutu yaz (blok panoya kopyalanır). Komut hata verirse pano eski blokta kalır; yapıştırmadan önce komutu düzelt.
 2. Packet Tracer'da cihaza tıkla > **CLI** sekmesi. Router ilk açılışta `... initial configuration dialog? [yes/no]:` sorarsa `no` yaz, Enter. `Press RETURN to get started` çıkarsa Enter.
-3. Prompt `>` ya da `#` ile bitmeli (`Router>`, `Switch>`). `(config)#` gibi parantezli ise önce `end` yaz.
-4. CLI sekmesinin altındaki **Paste** düğmesine bas. Sonda `Destination filename [startup-config]?` sorusuna **Enter**. `[OK]` görmelisin.
+3. Prompt `>` ya da `#` ile bitmeli (`Router>`, `Switch>`). `(config)#` gibi parantezli ise önce `end` yaz. Bu cihaza daha önce elle parola ya da SSH ayarı yazdıysan yapıştırma, bana söyle; yalnız hostname verdiysen sorun yok.
+4. CLI sekmesinin altındaki **Paste** düğmesine bas. Sonda `Destination filename [startup-config]?` sorusuna **Enter**. `[OK]` görmelisin. Soru çıkmadıysa ve son satırda `copy running-config startup-config` yazılı duruyorsa önce bir Enter, soru gelince bir Enter daha.
+5. Bittiğinde prompt o cihazın kendi adı olmalı (`HQ-R1-84#`, `OPS-R2-84#`, `S1-84#`, `S2-84#`, `S3-84#`, `S4-84#`). Başka bir ad görürsen hiçbir şey yazma, bana söyle.
 
 | Sıra | Cihaz | Panoya kopyalama komutu |
 |---|---|---|
@@ -38,7 +40,7 @@ Her cihaz için aynı dört adım:
 | 6 | S4 | `! pbcopy < rehber/yapistir/6-S4.txt` |
 
 - Bir bloğu aynı cihaza **ikinci kez yapıştırma** (anahtar üretme satırı soru sorar ve sonraki satırları yutar). Bir satır `% Invalid input` verdiyse CLI penceresinin o kısmını kopyalayıp bana yapıştır.
-- `%LINK-...`, `%LINEPROTO-...`, `%SSH-...` satırları bilgi mesajıdır, hata değil.
+- `%LINK-...`, `%LINEPROTO-...`, `%SSH-...`, `%SYS-...` satırları ve anahtar üretiminin `% The key modulus size is 1024 bits`, `% Generating 1024 bit RSA keys ...[OK]` satırları bilgi mesajıdır, hata değil. Hata olanlar: `% Invalid input`, `% Incomplete command`, `% Ambiguous command`, `% Please ...`.
 - Banner'da yönergedeki uzun çizgi yerine normal tire (-) var: yapıştırırken bozulmasın diye. Raporda bir cümleyle yazacağız.
 
 ### 1.3 PC ve server ayarları (cihaza tıkla > Desktop > IP Configuration)
@@ -69,7 +71,7 @@ Pencere görüntüsü: Cmd+Shift+4, sonra Space, pencereye tıkla. Sağ alttaki 
 | 4 | PC3 > Command Prompt | `ssh -l admin 192.168.84.2`, parola `cisco84` | `S1-84>` prompt'u. Görüntüyü al, sonra `exit` |
 | 5 | PC2 > Web Browser | `http://www.company84.local` | Web sayfası açılır |
 | 6 | PC1 > Command Prompt | `ping 2001:DB8:184:4::A` | `Reply from 2001:DB8:184:4::A` |
-| 7 | HQ-R1 > CLI | `enable` (parola `class`), sonra `show ipv6 interface brief` | Üç port `[up/up]`, altlarında `FE80::1` ve `2001:DB8:184:...` |
+| 7 | HQ-R1 > CLI | Enter; `Password:` çıkarsa `cisco`. Sonra `enable` (parola `class`), sonra `show ipv6 interface brief` | Üç port `[up/up]`, altlarında `FE80::1` ve `2001:DB8:184:...` |
 
 Görüntü almadan bir kontrol daha: PC3'te `telnet 192.168.84.2` → bağlantı reddedilmeli.
 
@@ -85,6 +87,8 @@ terminal length 0
 show running-config
 ```
 
+Üç satırı tek tek yaz, yapıştırma. `terminal length 0` satırı `% Invalid input` verirse geç: `show running-config` yaz, çıktı `--More--` ile durdukça Space'e bas, en altta `end` satırını ve prompt'u görene kadar devam et.
+
 Çıktıyı fareyle `show running-config` satırından en alttaki `end` satırına kadar seç, CLI'ın altındaki **Copy** düğmesine bas, sonra Claude Code'da ilgili komutu yaz:
 
 | Cihaz | Komut |
@@ -93,15 +97,19 @@ show running-config
 | OPS-R2 | `! pbpaste > teslim/OPS-R2.txt` |
 | S1 | `! pbpaste > teslim/S1.txt` |
 
-Sonra Packet Tracer'da **File > Save** (dosya adı öğrenci numaran, `.pkt`). Bana "PT bitti" yaz; config dosyalarını denetlerim.
+Sonra Packet Tracer'da **File > Save** (dosya `teslim` klasöründe, adı öğrenci numaran, `.pkt`). Bana "PT bitti" yaz; config dosyalarını denetlerim.
 
 ## 2. Wireshark (kendi Mac'inde)
 
-Arayüzün `Wi-Fi: en0`, gateway'in `192.168.1.1`. VPN açıksa kapat.
+Arayüzün `Wi-Fi: en0`, gateway'in `192.168.1.1`. Başka bir ağa geçtiysen Terminal'de `route -n get default` yaz; `gateway:` satırı farklıysa aşağıda 192.168.1.1 yerine onu kullan. VPN açıksa kapat. Wireshark arayüz listesi yerine "You don't have permission to capture" derse bana söyle.
 
-**Bir kez hazırla:** Terminal aç, `hostname; whoami` yaz, pencereyi küçültüp ekranın sağ kenarına koy, açık kalsın. Wireshark'ı tam ekran yapma. Wireshark'ta yazıyı büyüt (Cmd ve + iki üç kez). Wireshark görüntülerinin hepsi **tüm ekran**: Cmd+Shift+3, terminal de görünsün.
+**Bir kez hazırla:**
+- **Kimlik penceresi:** Terminal aç, `hostname; whoami` yaz. Bu pencereye başka komut yazma. Köşesinden çekip küçült (Dock'a gönderme), ekranın sağ kenarına koy.
+- **Komut penceresi:** Cmd+N ile ikinci bir Terminal penceresi aç; capture komutlarını buraya yazarsın.
+- **Wireshark:** tam ekran yapma; kimlik penceresinin üstüne binmeyecek kadar daralt. Yazıyı bir kez büyüt (View > Zoom In). View menüsünde Packet Bytes'ın işaretini kaldır, paket listesi ile detay paneli arasındaki çizgiyi yukarı sürükle: detay paneli pencerenin yarısından büyük olsun.
+- Wireshark görüntülerinin hepsi **tüm ekran**: Cmd+Shift+3. Her birinde kimlik penceresindeki `hostname` ve `whoami` çıktısı görünmeli; görünmüyorsa puan gider.
 
-**Her capture'da aynı akış:** `Wi-Fi: en0` seç > Start (mavi yüzgeç) > terminal komutları > Stop (kırmızı kare) > filtreyi yaz, Enter > ekran görüntüleri > File > Export Specified Packets > **Displayed** seçili > Masaüstü'ne verilen adla kaydet.
+**Her capture'da aynı akış:** `Wi-Fi: en0` seç > Start (mavi yüzgeç) > terminal komutları > Stop (kırmızı kare) > filtreyi yaz, Enter > ekran görüntüleri > File > Export Specified Packets > **Displayed** seçili > Masaüstü'ne verilen adla kaydet. Sonraki capture'ı başlatırken Wireshark kaydetmek isteyip istemediğini sorarsa **Continue without Saving** seç; dosya zaten Export ile kaydedildi.
 
 | Capture | Terminal komutları (Start'tan sonra) | Filtre | Dosya adı |
 |---|---|---|---|
@@ -110,9 +118,9 @@ Arayüzün `Wi-Fi: en0`, gateway'in `192.168.1.1`. VPN açıksa kapat.
 | C3 | `nslookup www.mu.edu.tr` | `dns` | `C3_dns.pcapng` |
 | C4 | `curl http://neverssl.com` (takılırsa Ctrl+C, `curl -4 http://neverssl.com`) | `tcp.port == 80` | `C4_tcp.pcapng` |
 
-C2 sırasında internet birkaç saniye kesilir; Claude Code o an cevap vermeyebilir, normal. C2'de listede Discover, Offer, Request, ACK dördü de olmalı. Yalnız Request ve ACK varsa: System Settings > Wi-Fi > ağın Details > Forget This Network, capture açıkken şifreyle yeniden bağlan.
+C2 sırasında internet birkaç saniye kesilir; Claude Code o an cevap vermeyebilir, normal. `ipconfig getifaddr en0` adres yazdıktan sonra da internet gelmezse menü çubuğundan Wi-Fi'ı kapatıp aç; yine olmazsa Mac'i yeniden başlat, sonra C3'ten devam et. C2'de listede Discover, Offer, Request, ACK dördü de olmalı. Yalnız Request ve ACK varsa: System Settings > Wi-Fi > ağın Details > Forget This Network, capture açıkken şifreyle yeniden bağlan.
 
-**Ekran görüntüleri (8 tane, bu sırayla).** Detay panelinde söylenen satırı küçük oka tıklayıp aç.
+**Ekran görüntüleri (8 tane, bu sırayla).** Detay panelinde söylenen satırı küçük oka tıklayıp aç; istenen satırlar görünmüyorsa paneli kaydır, onlar görünürken çek.
 
 | # | Capture | Seçili paket | Açık olacak bölüm |
 |---|---|---|---|
@@ -120,9 +128,9 @@ C2 sırasında internet birkaç saniye kesilir; Claude Code o an cevap vermeyebi
 | 9 | C1 | `192.168.1.1 is at ...` (reply) | Ethernet II ve Address Resolution Protocol |
 | 10 | C2 | DHCP Discover (listede dört mesaj da görünsün) | User Datagram Protocol ve Dynamic Host Configuration Protocol'ün üst kısmı (Transaction ID) |
 | 11 | C2 | DHCP Offer | Dynamic Host Configuration Protocol: Your (client) IP address ve Option satırları (Lease Time, Subnet Mask, Router, Domain Name Server) |
-| 12 | C3 | `Standard query ... www.mu.edu.tr` | User Datagram Protocol ve Domain Name System (Transaction ID, Queries) |
-| 13 | C3 | `Standard query response ...` | Domain Name System > Answers |
-| 14 | C4 | `[SYN]` satırı (altında `[SYN, ACK]` ve `[ACK]` görünsün) | Transmission Control Protocol: Flags ve Options |
+| 12 | C3 | `Standard query 0x.... A www.mu.edu.tr` (A olan; AAAA olan değil) | User Datagram Protocol ve Domain Name System (Transaction ID, Queries) |
+| 13 | C3 | 12'deki ile aynı Transaction ID'li `Standard query response 0x.... A www.mu.edu.tr` | Domain Name System (Transaction ID) ve Answers |
+| 14 | C4 | `[SYN]` satırı (altında `[SYN, ACK]` ve `[ACK]` görünsün; Info sütununu genişlet ki portlar, bayraklar, Seq ve Ack okunsun) | Transmission Control Protocol > Options (Flags'i açma, Info'da zaten yazıyor) |
 | 15 | C4 | HTTP isteğine sağ tık > Follow > TCP Stream | Açılan pencere |
 
 ## 3. Cevaplar ve rapor
