@@ -6,7 +6,7 @@ Girdiler (hepsi rapor/ altinda, git'e girmez):
   partc.html     Part C soru ve cevaplari (ogrencinin cevaplari, Ingilizce)
   ai.html        AI Use Statement
   ss/NN.jpg      ekran goruntuleri (01..15)
-Cikti: teslim/<ogrenci no>_report.pdf (numara bossa teslim/rapor_taslak.pdf)
+Cikti: rapor/rapor.html ve teslim/<numaradaki rakamlar>_report.pdf (numarada rakam yoksa teslim/rapor_taslak.pdf)
 Calistirma: python3 -I araclar/rapor_yap.py
 """
 import html
@@ -37,12 +37,27 @@ def bilgi():
     return out
 
 
+def px_width(f):
+    """PNG/JPEG piksel genisligi (bulunamazsa 0)."""
+    d = f.read_bytes()
+    if d[:8] == b"\x89PNG\r\n\x1a\n":
+        return int.from_bytes(d[16:20], "big")
+    i = 2
+    while i + 9 < len(d) and d[i] == 0xFF:
+        if d[i + 1] in (0xC0, 0xC1, 0xC2):
+            return int.from_bytes(d[i + 7:i + 9], "big")
+        i += 2 + int.from_bytes(d[i + 2:i + 4], "big")
+    return 0
+
+
 def fig(num, caption, cls=""):
-    """Ekran goruntusu; dosya yoksa gri kutu."""
+    """Ekran goruntusu; dosya yoksa gri kutu. 'full' sinifi: tam genislik, en fazla ~200 px/inc."""
     for ext in ("jpg", "png"):
         f = RAPOR / "ss" / f"{num}.{ext}"
         if f.exists():
-            body = f'<img src="ss/{num}.{ext}" alt="">'
+            w = px_width(f) if "full" in cls else 0
+            style = f' style="max-width:min(100%,{w * 25.4 / 200:.1f}mm)"' if w else ""
+            body = f'<img src="ss/{num}.{ext}" alt=""{style}>'
             break
     else:
         body = f'<div class="missing">screenshot {num} missing</div>'
@@ -80,9 +95,10 @@ td.n, th.n { text-align: right; }
 section { break-before: page; }
 section.first { break-before: auto; }
 figure { margin: 5pt 0 8pt; break-inside: avoid; text-align: center; }
-figure img { max-width: 100%; max-height: 108mm; border: 0.6pt solid #999; }
+figure img { max-width: 100%; max-height: 118mm; border: 0.6pt solid #999; }
 figure.half img { max-height: 78mm; }
 figure.tall img { max-height: 150mm; }
+figure.full img { max-height: 235mm; }
 figcaption { font-size: 8.4pt; color: #333; margin-top: 2pt; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6pt 8pt; align-items: start; }
 .grid2 figure { margin: 2pt 0 4pt; }
@@ -158,20 +174,18 @@ def build():
 
 <section>
 <h1>Network Topology</h1>
-{fig('01', 'Packet Tracer topology: HQ site (HQ-R1-84, S1-84, S2-84, PC1 to PC3) and OPS site (OPS-R2-84, S3-84, S4-84, PC4, SRV1), joined by a cross-over cable between the G0/2 ports.', 'tall')}
+{fig('01', 'Packet Tracer topology: HQ site (HQ-R1-84, S1-84, S2-84, PC1 to PC3) and OPS site (OPS-R2-84, S3-84, S4-84, PC4, SRV1), joined by a cross-over cable (Cisco 2911 routers, see the note in Part A).', 'tall')}
 <p class="note">The MOTD banner on HQ-R1, OPS-R2 and S1 reads "Authorized access only - TechPark 84"; it is typed with a plain hyphen.</p>
 </section>
 
-<section>
+<section class="first">
 <h1>Part B: Verification</h1>
-<div class="grid2">
-{fig('02', 'B5. Ping from PC1 (Engineering, DHCP client) to SRV1, 192.168.84.126.', 'half')}
-{fig('03', f'B5. Ping from PC4 (192.168.84.110, Support) to PC1 ({pc1}).', 'half')}
-{fig('04', 'B5. <code>ssh -l admin 192.168.84.2</code> from PC3 (Sales): login succeeds and the S1-84 prompt appears.', 'half')}
-{fig('05', 'B5. PC2 web browser opens http://www.company84.local: SRV1 resolves the name (DNS A record) and serves the page (HTTP).', 'half')}
-{fig('06', 'B6. IPv6 ping from PC1 to SRV1, 2001:DB8:184:4::A.', 'half')}
-{fig('07', 'B6. <code>show ipv6 interface brief</code> on HQ-R1: three interfaces up, each with FE80::1 and its global address.', 'half')}
-</div>
+{fig('02', 'B5. Ping from PC1 (Engineering, DHCP client) to SRV1, 192.168.84.126. In the first run two requests time out while ARP resolves the path; the repeated ping has 0% loss.', 'full')}
+{fig('03', f'B5. Ping from PC4 (192.168.84.110, Support) to PC1 ({pc1}).', 'full')}
+{fig('04', 'B5. <code>ssh -l admin 192.168.84.2</code> from PC3 (Sales): login succeeds and the S1-84 prompt appears.', 'full')}
+{fig('05', 'B5. PC2 web browser opens http://www.company84.local: SRV1 resolves the name (DNS A record) and serves the page (HTTP).', 'full')}
+{fig('06', 'B6. IPv6 ping from PC1 to SRV1, 2001:DB8:184:4::A.', 'full')}
+{fig('07', 'B6. <code>show ipv6 interface brief</code> on HQ-R1: three interfaces up, each with FE80::1 and its global address.', 'full')}
 </section>
 
 <section>
@@ -201,6 +215,8 @@ def build():
     missing = sorted(set(re.findall(r"screenshot (\d+) missing", doc)))
     if missing:
         print("Eksik ekran goruntuleri:", ", ".join(missing))
+    if not b["ad"]:
+        print("Uyari: rapor/bilgi.txt icinde ad bos; kapakta isim yok.")
 
 
 if __name__ == "__main__":
