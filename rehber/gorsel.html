@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temeller, görerek</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#F3F5F7; --surface:#FFFFFF; --soft:#EAEEF2; --ink:#17212B; --muted:#566371; --line:#CFD7DF;
+  --l2:#8A5300; --l3:#0B62A8; --net:#00705A; --host:#7A3FC0; --bc:#C2183C;
+  --sans:"Avenir Next","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --l2-t:color-mix(in srgb,var(--l2) 14%,var(--surface));
+  --l3-t:color-mix(in srgb,var(--l3) 12%,var(--surface));
+  --net-t:color-mix(in srgb,var(--net) 16%,var(--surface));
+  --host-t:color-mix(in srgb,var(--host) 12%,var(--surface));
+  --bc-t:color-mix(in srgb,var(--bc) 12%,var(--surface));
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#11161C; --surface:#18202A; --soft:#222C37; --ink:#E6ECF2; --muted:#9DAAB7; --line:#33404D;
+    --l2:#F2B450; --l3:#6CB8F5; --net:#4CD3AE; --host:#C6A4F7; --bc:#FF7B8B;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans)}
+p{margin:0 0 .9em}
+code,.mono{font-family:var(--mono);font-size:.9em}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4px}
+
+/* ---------- page frame ---------- */
+.top{max-width:1120px;margin:0 auto;padding:56px 32px 28px}
+.top h1{font-size:clamp(2.1rem,5vw,3.1rem);line-height:1.08;letter-spacing:-.02em;font-weight:600;margin:0 0 .45em}
+.top p{max-width:40em;color:var(--muted);margin:0 0 .5em}
+.top p strong{color:var(--ink);font-weight:600}
+.wrap{max-width:1120px;margin:0 auto;padding:0 32px 96px;display:grid;grid-template-columns:232px minmax(0,1fr);gap:52px;align-items:start}
+.rail{position:sticky;top:20px;font-size:.92rem;max-height:calc(100vh - 40px);overflow:auto}
+.rail h2{font-size:.92rem;font-weight:600;margin:0 0 .5em;color:var(--muted)}
+.rail ol{list-style:none;margin:0 0 28px;padding:0;counter-reset:s}
+.rail li{counter-increment:s}
+.rail li a{display:grid;grid-template-columns:1.5em 1fr;padding:4px 8px 4px 6px;border-radius:6px;text-decoration:none;line-height:1.35;color:var(--muted)}
+.rail li a::before{content:counter(s);font-variant-numeric:tabular-nums}
+.rail li a:hover{color:var(--ink)}
+.rail li a[aria-current="true"]{color:var(--ink);background:var(--soft);font-weight:600}
+.legend{margin:0;padding:0;list-style:none;display:grid;gap:9px}
+.legend li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;line-height:1.3}
+.legend small{display:block;color:var(--muted);font-size:.86em}
+.sw-key{width:30px;height:20px;border-radius:5px;border:2px solid;display:grid;place-items:center;font:600 12px/1 var(--mono)}
+.k-l2{border-color:var(--l2);background:var(--l2-t)}
+.k-l3{border-color:var(--l3);background:var(--l3-t)}
+.k-net{border-color:var(--net);background:var(--net);color:var(--surface)}
+.k-host{border-color:var(--host);background:var(--host-t);color:var(--host);border-style:dashed}
+.k-bc{border:0;border-top:3px dashed var(--bc);border-radius:0;height:0;align-self:center}
+main{max-width:800px;min-width:0}
+
+/* ---------- sections ---------- */
+section{padding:44px 0 52px;border-top:1px solid var(--line)}
+main>section:first-of-type{border-top:0;padding-top:0}
+section h2{font-size:1.65rem;line-height:1.2;letter-spacing:-.01em;font-weight:600;margin:0 0 .6em;display:grid;grid-template-columns:auto 1fr;gap:.55em;align-items:baseline}
+section h2 .n{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:500}
+.lede{max-width:38em}
+.ex{max-width:38em;margin:18px 0 0;padding-left:14px;border-left:3px solid var(--line)}
+.ex b{font-weight:600}
+
+/* ---------- figure and stepper ---------- */
+.fig{margin:22px 0 0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px 18px}
+.stepbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.btn{font:600 .95rem/1 var(--sans);padding:.62em 1.05em;border-radius:9px;border:1.5px solid var(--ink);background:var(--ink);color:var(--surface);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn[aria-disabled="true"]{opacity:.32;cursor:default}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.btn[aria-pressed="false"]{background:transparent;color:var(--ink)}
+.count{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.92rem;min-width:6.2em;text-align:center}
+.cap{margin:12px 0 14px;min-height:3.2em;max-width:42em}
+.stage{display:grid;gap:16px;align-items:start}
+@media (min-width:760px){.stage.split{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}}
+svg.dg{display:block;width:100%;height:auto;max-width:540px}
+.dg text{font-family:var(--sans);font-size:13px;fill:var(--ink)}
+.dg .tb{font-weight:600}
+.dg .tm{font-family:var(--mono);font-size:12px}
+.dg .mu{fill:var(--muted)}
+.dg .ip{fill:var(--l3)}
+.scen{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+
+/* topology */
+.topo>g{transition:opacity .18s}
+.lan rect{fill:var(--soft);stroke:var(--line);stroke-width:1.2}
+.link{stroke:var(--muted);stroke-width:1.6}
+.dev .body{fill:var(--surface);stroke:var(--ink);stroke-width:1.6}
+.dev .ic{fill:none;stroke:var(--ink);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.dev.sw .body{stroke:var(--l2);fill:var(--l2-t)} .dev.sw .ic{stroke:var(--l2)}
+.dev.rt .body{stroke:var(--l3);fill:var(--l3-t)} .dev.rt .ic{stroke:var(--l3)}
+.arr line{stroke-width:2.4;stroke-linecap:round;fill:none}
+.arr.a-bc line{stroke:var(--bc);stroke-dasharray:5 4} .arr.a-bc polygon{fill:var(--bc)}
+.arr.a-l2 line{stroke:var(--l2);stroke-width:3} .arr.a-l2 polygon{fill:var(--l2)}
+.arr.a-ink line{stroke:var(--ink)} .arr.a-ink polygon{fill:var(--ink)}
+.ring{fill:none;stroke:var(--ink);stroke-width:2}
+.stopx{stroke:var(--bc);stroke-width:3;stroke-linecap:round}
+.env .f{fill:var(--l2-t);stroke:var(--l2);stroke-width:2}
+.env .p{fill:var(--l3)}
+.dim{opacity:.3}
+
+#f1[data-step="1"] .wan,#f1[data-step="1"] .rt{opacity:.3}
+#f1[data-step="1"] .lan rect{stroke:var(--ink);stroke-width:1.8}
+#f1[data-step="2"] .topo>g:not(.sw):not(.ov){opacity:.3}
+#f1[data-step="2"] .sw .body,#f1[data-step="3"] .rt .body,#f1[data-step="4"] .rt .body{stroke-width:2.8}
+#f1[data-step="3"] .pc,#f1[data-step="3"] .srv,#f1[data-step="3"] .sw,#f1[data-step="3"] .links{opacity:.3}
+#f1[data-step="4"] .topo>g:not(.rt):not(.wan):not(.ov){opacity:.3}
+#f1[data-step="4"] .wan line{stroke:var(--ink);stroke-width:3}
+#f1[data-step="5"] .n2,#f1[data-step="5"] .wan{opacity:.3}
+#f5a .n2,#f5a .wan,#f5a .r2{opacity:.3}
+
+/* panels */
+.panel{font-size:.95rem;min-width:0}
+.pt{font-weight:600;margin:0 0 8px}
+.box{border:2px solid;border-radius:10px;padding:10px 12px}
+.box .box{margin-top:10px}
+.b-l2{border-color:var(--l2);background:var(--l2-t)}
+.b-l3{border-color:var(--l3);background:var(--surface)}
+.b-n{border-color:var(--line);border-width:1px;background:var(--soft)}
+.bh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap;font-weight:600;margin:0 0 6px}
+.chip{font:600 .8rem/1.2 var(--sans);padding:3px 8px;border-radius:99px;border:1px solid currentColor}
+.b-l2>.bh .chip{color:var(--l2)} .b-l3>.bh .chip{color:var(--l3)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.kv dd small{display:block;color:var(--muted);font-size:.85em;line-height:1.3}
+.sum{display:grid;gap:8px}
+.sum .box{padding:7px 12px}
+.sum .bh{margin-bottom:2px}
+.mac{color:var(--l2);font-weight:600}
+.ipv{color:var(--l3);font-weight:600}
+.bcv{color:var(--bc);font-weight:600}
+.netv{color:var(--net);font-weight:600}
+.say{margin:0 0 10px;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--surface)}
+.say.bc{border:2px dashed var(--bc);background:var(--bc-t)}
+.say b{display:block;font-weight:600;margin-bottom:2px}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted)}
+td.num,th.num{font-variant-numeric:tabular-nums}
+td.nw{white-space:nowrap}
+th:last-child,td:last-child{padding-right:0}
+.tnote{color:var(--muted);font-size:.9rem;margin:8px 0 0}
+
+/* bits */
+.slider{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start;margin-bottom:6px}
+.slider label,.slider output{line-height:28px}
+.track{min-width:0}
+.slider label{font-weight:600}
+.slider output{font:600 1.5rem/1 var(--mono);min-width:2.6em;text-align:right}
+input[type=range]{width:100%;accent-color:var(--ink);height:28px;margin:0}
+.ticks{display:flex;justify-content:space-between;font:.8rem/1 var(--mono);color:var(--muted);padding:2px 0 0}
+.ticks span{width:16px;text-align:center}
+.octs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 10px}
+.oct{min-width:0}
+.oct .dec{font:600 1.15rem/1.2 var(--mono);display:flex;justify-content:space-between;align-items:baseline}
+.oct .dec small{font:500 .72rem/1 var(--sans);color:var(--muted)}
+.row{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;margin-top:4px}
+.w{font:500 9px/1.4 var(--mono);color:var(--muted);text-align:center;height:13px}
+.bit{font:600 14px/1 var(--mono);text-align:center;padding:6px 0;border-radius:4px;border:1.5px solid}
+.bit.n{background:var(--net);border-color:var(--net);color:var(--surface)}
+.bit.h{background:var(--host-t);border-color:var(--host);color:var(--host);border-style:dashed}
+.row.m .bit{font-weight:500;font-size:12px;padding:3px 0}
+.row.m .bit.n{background:var(--net-t);color:var(--net)}
+.row.m .bit.h{background:transparent}
+.octs+.tnote{margin-bottom:14px}
+.res{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:14px 0 0;font-size:.97rem}
+.res dt{color:var(--muted)}
+.res dd{margin:0;font-family:var(--mono);font-size:.93em;overflow-wrap:anywhere}
+.res dd .b8{margin-left:.9em;white-space:nowrap}
+.res dd .b8 i{font-style:normal;padding:1px 2px;border-radius:3px}
+.res dd .b8 i.n{color:var(--net)} .res dd .b8 i.h{color:var(--host);background:var(--host-t)}
+.strip .bar{fill:var(--soft);stroke:var(--line)}
+.strip .tk{stroke:var(--muted);stroke-width:.8;opacity:.7}
+.strip .blk{fill:var(--host-t);stroke:var(--host);stroke-width:1}
+.strip .e-n{fill:var(--net)} .strip .e-b{fill:var(--bc)} .strip .me{fill:var(--ink)}
+
+/* vlsm ruler */
+.rul .base{fill:var(--soft);stroke:var(--line)}
+.rul .blk{fill:var(--host-t);stroke:var(--host);stroke-width:1}
+.rul g.cur .blk{fill:color-mix(in srgb,var(--host) 34%,var(--surface));stroke-width:2}
+.rul .e-n{fill:var(--net)} .rul .e-b{fill:var(--bc)}
+.rul .cell{stroke:var(--host);stroke-width:.6;opacity:.6}
+.rul .zoomln{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;fill:none}
+.rul .brk{stroke:var(--muted);stroke-width:1.4;fill:none}
+.needs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px;padding:0;list-style:none}
+.needs li{border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-family:var(--mono);font-size:.92em;background:var(--soft)}
+
+/* sequence */
+.seq .head{fill:var(--soft);stroke:var(--line)}
+.seq .life{stroke:var(--line);stroke-width:1.5;stroke-dasharray:4 4}
+.seq .msg{opacity:.72}
+.seq .msg.cur{opacity:1}
+.seq .msg.cur .arr line{stroke-width:3.2}
+.card{border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:12px 14px}
+.card .kv dd{font-family:var(--mono);font-size:.93em}
+.cmp{display:grid;gap:16px;font-size:.95rem}
+.cmp h3{margin:0 0 6px;font-size:1.05rem;font-weight:600}
+.cmp ul{margin:0;padding-left:1.1em}
+.cmp li{margin-bottom:3px}
+
+/* ipv6 */
+.v6{display:flex;flex-wrap:wrap;gap:8px 4px;align-items:flex-start;font-family:var(--mono);min-height:5.2em}
+.half{display:inline-flex;flex-direction:column;gap:5px}
+.half>span:first-child{display:inline-flex;align-items:center;gap:3px}
+.half small{font:500 .82rem/1.3 var(--sans);color:var(--muted);max-width:17em}
+.g6{display:inline-block;min-width:2.9em;text-align:center;padding:6px 5px;border-radius:6px;border:1.5px solid var(--line);font-weight:600;font-size:.95rem;background:var(--surface)}
+.g6 s{color:var(--muted);font-weight:400;opacity:.75}
+.g6.n{background:var(--net);border-color:var(--net);color:var(--surface)}
+.g6.h{background:var(--host-t);border-color:var(--host);color:var(--host);border-style:dashed}
+.g6.z{border-style:dashed;border-color:var(--ink)}
+.g6.wide{min-width:12.6em;font-weight:500}
+.sep{color:var(--muted)}
+.v6rows{display:grid;gap:12px}
+.v6rows p{margin:0}
+.v6rows code{font-size:1rem;font-weight:600}
+
+/* cli ladder */
+.lad .mode rect{fill:var(--surface);stroke:var(--muted);stroke-width:1.4}
+.lad .mode.cur rect{fill:var(--soft);stroke:var(--ink);stroke-width:2.6}
+.lad .con path{fill:none;stroke:var(--muted);stroke-width:1.5}
+.lad .con polygon{fill:var(--muted)}
+.lad .con.cur path{stroke:var(--ink);stroke-width:2.8}
+.lad .con.cur polygon{fill:var(--ink)}
+.lad .con.cur text{font-weight:700}
+.term{font:500 .84rem/1.7 var(--mono);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0;white-space:normal;min-height:15.5em}
+.term .ln{display:block;padding-left:2ch;text-indent:-2ch}
+.term .nw{white-space:nowrap}
+.term b{font-weight:700}
+.term .now{background:var(--ink);color:var(--soft);padding:0 3px;border-radius:3px}
+.save{margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;font-size:.88rem;line-height:1.35}
+.save span{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--soft)}
+.save span b{display:block;font-family:var(--mono);font-size:.9em;white-space:nowrap}
+
+/* quiz */
+.quiz{margin:20px 0 0;border:1.5px solid var(--ink);border-radius:12px;background:var(--surface)}
+.quiz summary{cursor:pointer;padding:14px 16px;list-style:none;display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center}
+.quiz summary::-webkit-details-marker{display:none}
+.quiz summary .lab{grid-column:1/-1;color:var(--muted);font-size:.88rem;font-weight:600}
+.quiz summary .q{font-weight:600}
+.quiz summary .act{font-size:.88rem;font-weight:600;border:1.5px solid var(--ink);border-radius:8px;padding:5px 10px;white-space:nowrap}
+.quiz[open] summary .act .c,.quiz:not([open]) summary .act .o{display:none}
+.quiz .ans{padding:2px 16px 16px;margin:0;max-width:40em}
+.quiz summary:focus-visible{outline-offset:-4px;border-radius:10px}
+footer{color:var(--muted);font-size:.9rem;border-top:1px solid var(--line);padding-top:20px}
+
+@media (max-width:900px){
+  body{font-size:16px}
+  .top{padding:30px 16px 14px}
+  .wrap{grid-template-columns:minmax(0,1fr);gap:4px;padding:0 16px 64px}
+  .rail{position:static;max-height:none;overflow:visible;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface);margin-bottom:30px}
+  .rail nav{display:none}
+  section{padding:34px 0 40px}
+  section h2{font-size:1.4rem}
+  .fig{margin-left:-16px;margin-right:-16px;border-radius:0;border-left:0;border-right:0;padding:14px 10px 16px}
+  svg.dg{margin:0 auto}
+  .cap{min-height:4.8em}
+  .octs{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+  .term{min-height:0}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none !important;animation:none !important}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>Temeller, görerek</h1>
+  <p><code>0-temeller.md</code> rehberinin resimli hali. Her bölümde bir resim var: <strong>İleri</strong> ve <strong>Geri</strong> ile (3. bölümde kaydırıcıyla) adım adım ilerle, sonra alttaki soruyu sesli cevapla.</p>
+  <p>Buradaki bütün adresler örnektir, projenin adresleri değil. Senin adreslerin <code>degerlerim.md</code> dosyasında.</p>
+</header>
+
+<div class="wrap">
+  <aside class="rail">
+    <nav aria-label="Bölümler">
+      <h2>Bölümler</h2>
+      <ol>
+        <li><a href="#s1">LAN, WAN, switch, router</a></li>
+        <li><a href="#s2">MAC ve IP</a></li>
+        <li><a href="#s3">IPv4, maske, prefix</a></li>
+        <li><a href="#s4">VLSM</a></li>
+        <li><a href="#s5">Default gateway ve ARP</a></li>
+        <li><a href="#s6">DHCP</a></li>
+        <li><a href="#s7">DNS, TCP ve UDP</a></li>
+        <li><a href="#s8">IPv6</a></li>
+        <li><a href="#s9">IOS CLI modları</a></li>
+      </ol>
+    </nav>
+    <h2 id="lg">Renkler her resimde aynı</h2>
+    <ul class="legend" aria-labelledby="lg">
+      <li><span class="sw-key k-l2"></span><span>Katman 2<small>MAC adresi, frame, switch</small></span></li>
+      <li><span class="sw-key k-l3"></span><span>Katman 3<small>IP adresi, packet, router</small></span></li>
+      <li><span class="sw-key k-net">1</span><span>Ağ bitleri<small>network part; network adresi</small></span></li>
+      <li><span class="sw-key k-host">0</span><span>Host bitleri<small>host part; kullanılabilir adresler</small></span></li>
+      <li><span class="sw-key k-bc"></span><span>Broadcast<small>ağdaki herkese gider; broadcast adresi</small></span></li>
+    </ul>
+  </aside>
+
+  <main>
+  <noscript><p>Resimlerin adım adım ilerlemesi için JavaScript açık olmalı.</p></noscript>
+
+  <!-- 1 -->
+  <section id="s1">
+    <h2><span class="n">1</span>LAN, WAN, switch ve router</h2>
+    <p class="lede">LAN, bir binadaki cihazların switch ile bağlandığı yerel ağdır. WAN, uzak yerleri birbirine bağlayan bağlantıdır. Switch aynı LAN içindeki cihazları bağlar, router farklı ağları birbirine bağlar.</p>
+    <figure class="fig" id="f1">
+      <div class="stepbar"><button type="button" class="btn ghost" data-prev>Geri</button><span class="count"></span><button type="button" class="btn" data-next>İleri</button></div>
+      <p class="cap" aria-live="polite"></p>
+      <div class="stage"><svg class="dg topo" viewBox="0 0 420 356" role="img" aria-label="İki LAN, iki switch ve aralarında WAN bağlantısı olan iki router"></svg></div>
+    </figure>
+    <p class="ex"><b>Örnek.</b> PC-A ile PC-B aynı LAN'da (<code>172.16.1.0/24</code>), aralarında sadece SW1 var. SRV başka bir ağda (<code>172.16.2.0/24</code>); PC-A ona ancak R1 ve R2 üzerinden ulaşır.</p>
+    <details class="quiz"><summary><span class="lab">Kendini dene. Önce sesli cevapla.</span><span class="q">Switch ile router'ın farkı ne?</span><span class="act"><span class="c">Cevabı göster</span><span class="o">Cevabı gizle</span></span></summary>
+      <p class="ans">Switch aynı LAN içinde MAC adresine göre çerçeve iletir. Router farklı ağlar arasında IP adresine ve routing table'a göre paket iletir, broadcast'i başka ağa geçirmez.</p></details>
+  </section>
+
+  <!-- 2 -->
+  <section id="s2">
+    <h2><span class="n">2</span>MAC adresi ve IP adresi</h2>
+    <p class="lede">MAC adresi ağ kartının fiziksel adresidir; sadece aynı LAN içinde, bir cihazdan bir sonrakine çerçeve (frame) taşımak için kullanılır. IP adresi mantıksal adrestir; paketin baştan sona hangi ağa ve hangi cihaza gideceğini söyler. Paket yol boyunca IP adreslerini korur, MAC adresleri her router'da yeniden yazılır.</p>
+    <figure class="fig" id="f2">
+      <div class="stepbar"><button type="button" class="btn ghost" data-prev>Geri</button><span class="count"></span><button type="button" class="btn" data-next>İleri</button></div>
+      <p class="cap" aria-live="polite"></p>
+      <div class="stage split">
+        <svg class="dg topo" viewBox="0 0 420 356" role="img" aria-label="PC-A'dan SRV'ye giden paketin R1 ve R2 üzerinden yolu"></svg>
+        <div class="panel" id="p2"></div>
+      </div>
+    </figure>
+    <p class="ex"><b>Örnek.</b> PC-A (<code>172.16.1.10</code>) SRV'ye (<code>172.16.2.50</code>) bir paket gönderiyor. Yolda üç ayrı çerçeve yazılır, ama içlerindeki paketin IP adresleri hep aynıdır.</p>
+    <details class="quiz"><summary><span class="lab">Kendini dene. Önce sesli cevapla.</span><span class="q">MAC adresi ile IP adresinin farkı ne? Hangisi router'da değişir?</span><span class="act"><span class="c">Cevabı göster</span><span class="o">Cevabı gizle</span></span></summary>
+      <p class="ans">MAC, ağ kartının fiziksel adresi, aynı LAN içinde çerçeveyi taşır (Katman 2). IP mantıksal adres, paketin hedef ağını ve cihazını gösterir (Katman 3). Router'dan geçerken MAC adresleri yeniden yazılır, IP adresleri aynı kalır.</p></details>
+  </section>
+
+  <!-- 3 -->
+  <section id="s3">
+    <h2><span class="n">3</span>IPv4 adresi, maske, prefix</h2>
+    <p class="lede">IPv4 adresi 32 bittir, dört octet'e bölünür. Subnet mask, adresin hangi bitlerinin ağı (network part), hangilerinin cihazı (host part) gösterdiğini söyler. Prefix length, maskedeki 1'lerin sayısıdır. Kaydırıcıyı oynat: sınır kayar, blok değişir.</p>
+    <figure class="fig" id="f3">
+      <div class="slider">
+        <label for="pfx">Prefix length</label>
+        <div class="track"><input type="range" id="pfx" min="24" max="30" step="1" value="26" aria-describedby="cap3">
+          <div class="ticks" aria-hidden="true"><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span></div></div>
+        <output id="pfxo" for="pfx">/26</output>
+      </div>
+      <p class="cap" id="cap3" aria-live="polite"></p>
+      <div class="octs" id="octs"></div>
+      <p class="tnote">Üst satır adres <code>172.16.5.173</code>, alt satır maske. Maskede 1 olan bit ağ biti, 0 olan bit host biti.</p>
+      <svg class="dg strip" id="strip" viewBox="0 0 420 62" role="img" aria-label="Son octet'in 0 ile 255 arasındaki blokları"></svg>
+      <p class="tnote">Şerit son octet'in 0 ile 255 arasını gösterir. Çizgiler blok sınırları, boyalı parça 173'ün içinde olduğu blok: yeşil ucu network, kırmızı ucu broadcast.</p>
+      <dl class="res" id="res"></dl>
+    </figure>
+    <p class="ex"><b>Örnek.</b> Rehberdeki <code>10.1.1.70/26</code> aynı yolla çözülür: blok boyu <code>2^6 = 64</code>, ağlar 0, 64, 128, 192'den başlar. 70 sayısı 64 ile 127 arasındadır; network <code>10.1.1.64</code>, broadcast <code>10.1.1.127</code>.</p>
+    <details class="quiz"><summary><span class="lab">Kendini dene. Önce sesli cevapla.</span><span class="q"><code>/27</code> bir ağda kaç kullanılabilir adres var, neden 2 çıkarıyoruz?</span><span class="act"><span class="c">Cevabı göster</span><span class="o">Cevabı gizle</span></span></summary>
+      <p class="ans"><code>/27</code> → 5 host biti → <code>2^5 - 2 = 30</code>. Host bitleri hep 0 olan adres network, hep 1 olan broadcast; ikisi de cihaza verilmez.</p></details>
+  </section>
+
+  <!-- 4 -->
+  <section id="s4">
+    <h2><span class="n">4</span>VLSM</h2>
+    <p class="lede">VLSM, her ağa ihtiyacı kadar büyüklükte alt ağ vermektir. Ağları büyükten küçüğe sıralarsın; her biri için <code>host + 2</code> adresi karşılayan en küçük bloğu seçersin. Her ağ, bir önceki broadcast'in hemen ardından başlar.</p>
+    <figure class="fig" id="f4">
+      <div class="stepbar"><button type="button" class="btn ghost" data-prev>Geri</button><span class="count"></span><button type="button" class="btn" data-next>İleri</button></div>
+      <p class="cap" aria-live="polite"></p>
+      <div class="stage">
+        <div><svg class="dg rul" id="rul" viewBox="0 0 420 196" role="img" aria-label="10.20.30.0/24 bloğunun 256 adresi, adım adım A, B, C, D, E ağlarına bölünüyor"></svg>
+        <p class="tnote">Her bloğun yeşil ucu network adresi, kırmızı ucu broadcast adresi; arası kullanılabilir adresler.</p></div>
+        <div class="panel" id="p4"></div>
+      </div>
+    </figure>
+    <p class="ex"><b>Örnek.</b> C ağı 20 host ister. <code>20 + 2 = 22</code> adres gerekir; 16'lık blok yetmez, 32'lik blok (<code>/27</code>) yeter.</p>
+    <details class="quiz"><summary><span class="lab">Kendini dene. Önce sesli cevapla.</span><span class="q">Ağları neden büyükten küçüğe yerleştiriyoruz?</span><span class="act"><span class="c">Cevabı göster</span><span class="o">Cevabı gizle</span></span></summary>
+      <p class="ans">Her blok kendi boyunun katında başlamalı. Büyükleri önce koyunca küçükler arkadan boşluk bırakmadan, çakışmadan dizilir.</p></details>
+  </section>
+
+  <!-- 5 -->
+  <section id="s5">
+    <h2><span class="n">5</span>Default gateway ve ARP</h2>
+    <p class="lede">Default gateway, bir cihazın kendi ağı dışındaki her hedef için paketi teslim ettiği router adresidir: router'ın o LAN'a bakan arayüzünün IP adresi. ARP, IP adresi bilinen bir cihazın MAC adresini bulur. Kimin MAC adresinin sorulacağı, hedefin aynı ağda olup olmamasına bağlıdır.</p>
+    <figure class="fig" id="f5">
+      <div class="scen" role="group" aria-label="Senaryo">
+        <button type="button" class="btn" id="scA" aria-pressed="true">Hedef aynı LAN'da</button>
+        <button type="button" class="btn" id="scB" aria-pressed="false">Hedef başka ağda</button>
+      </div>
+      <div id="f5a">
+        <div class="stepbar"><button type="button" class="btn ghost" data-prev>Geri</button><span class="count"></span><button type="button" class="btn" data-next>İleri</button></div>
+        <p class="cap" aria-live="polite"></p>
+        <div class="stage split">
+          <svg class="dg topo" viewBox="0 0 420 356" role="img" aria-label="PC-A aynı LAN'daki PC-B'nin MAC adresini ARP ile buluyor"></svg>
+          <div class="panel" id="p5a"></div>
+        </div>
+      </div>
+      <div id="f5b" hidden>
+        <div class="stepbar"><button type="button" class="btn ghost" data-prev>Geri</button><span class="count"></span><button type="button" class="btn" data-next>İleri</button></div>
+        <p class="cap" aria-live="polite"></p>
+        <div class="stage split">
+          <svg class="dg topo" viewBox="0 0 420 356" role="img" aria-label="PC-A başka ağdaki SRV için default gateway'in MAC adresini ARP ile buluyor"></svg>
+          <div class="panel" id="p5b"></div>
+        </div>
+      </div>
+    </figure>
+    <p class="ex"><b>Örnek.</b> PC-A'nın gateway'i yanlışsa ya da hiç yoksa, PC-A kendi LAN'ındaki PC-B ile konuşur ama başka ağdaki SRV'ye ulaşamaz.</p>
+    <details class="quiz"><summary><span class="lab">Kendini dene. Önce sesli cevapla.</span><span class="q">Default gateway nedir? Yanlış girilirse ne olur?</span><span class="act"><span class="c">Cevabı göster</span><span class="o">Cevabı gizle</span></span></summary>
+      <p class="ans">Cihazın kendi ağı dışına giden her paketi gönderdiği router arayüzü. Yanlışsa cihaz kendi LAN'ında konuşur ama diğer ağlara ulaşamaz.</p></details>
+  </section>
+
+  <!-- 6 -->
+  <section id="s6">
+    <h2><span class="n">6</span>DHCP</h2>
+    <p class="lede">DHCP, cihaza IP adresi, maske, default gateway ve DNS sunucusunu otomatik verir. Dört mesajla çalışır, kısaltması DORA. UDP kullanır: sunucu portu 67, istemci portu 68.</p>
+    <figure class="fig" id="f6">
+      <div class="stepbar"><button type="button" class="btn ghost" data-prev>Geri</button><span class="count"></span><button type="button" class="btn" data-next>İleri</button></div>
+      <p class="cap" aria-live="polite"></p>
+      <div class="stage split">
+        <div><svg class="dg seq" id="seq6" viewBox="0 0 420 226" role="img" aria-label="İstemci ile DHCP sunucusu arasındaki dört mesaj: Discover, Offer, Request, Acknowledge"></svg>
+        <p class="tnote">Bu resim sadece sırayı ve yönü gösterir. Her mesajın hangi adresten hangi adrese gittiğini kendi capture'ında göreceksin (<code>3-wireshark.md</code>, C2).</p></div>
+        <div class="panel" id="p6"></div>
+      </div>
+    </figure>
+    <p class="ex"><b>Örnek.</b> PC-C ağa yeni bağlanır. Dört mesajdan sonra <code>172.16.1.30</code> adresini, <code>255.255.255.0</code> maskesini, <code>172.16.1.1</code> gateway'ini ve <code>172.16.2.50</code> DNS sunucusunu elle girmeden almış olur.</p>
+    <details class="quiz"><summary><span class="lab">Kendini dene. Önce sesli cevapla.</span><span class="q">DHCP'nin dört mesajı nedir, sırayla ne yaparlar?</span><span class="act"><span class="c">Cevabı göster</span><span class="o">Cevabı gizle</span></span></summary>
+      <p class="ans">Discover: istemci sunucu arar. Offer: sunucu adres önerir. Request: istemci o adresi ister. Acknowledge: sunucu onaylar, adres kiralanmış olur.</p></details>
+  </section>
+
+  <!-- 7 -->
+  <section id="s7">
+    <h2><span class="n">7</span>DNS, sonra TCP ve UDP</h2>
+    <p class="lede">DNS, <code>www.example.com</code> gibi bir ismi IP adresine çevirir: istemci bir query gönderir, sunucu response ile cevap verir. DNS normalde UDP kullanır, HTTP ise TCP. Resimde bir web sayfası açılırken ikisini art arda görüyorsun.</p>
+    <figure class="fig" id="f7">
+      <div class="stepbar"><button type="button" class="btn ghost" data-prev>Geri</button><span class="count"></span><button type="button" class="btn" data-next>İleri</button></div>
+      <p class="cap" aria-live="polite"></p>
+      <div class="stage split">
+        <svg class="dg seq" id="seq7" viewBox="0 0 420 296" role="img" aria-label="PC-A önce SRV'nin DNS servisine UDP ile sorar, sonra SRV'nin web servisiyle TCP three-way handshake yapar"></svg>
+        <div class="cmp">
+        <div><h3>TCP</h3><ul><li>Önce bağlantı kurar: three-way handshake (SYN, SYN-ACK, ACK).</li><li>Sıra numarası ve onay ile kayıp veriyi yeniden gönderir.</li><li>Ek yükü daha fazla.</li><li>HTTP (80), HTTPS (443), SSH (22), Telnet (23)</li></ul></div>
+        <div><h3>UDP</h3><ul><li>Bağlantı kurmaz, direkt gönderir.</li><li>Kayıp olursa fark etmez, yeniden göndermez.</li><li>Ek yükü daha az, daha hızlı.</li><li>DNS (53), DHCP (67/68)</li></ul></div>
+        </div>
+      </div>
+    </figure>
+    <p class="ex"><b>Örnek.</b> Port numarası, bir cihazdaki hangi uygulamaya gidileceğini söyler. Web sunucusu bilinen bir portu dinler (HTTP için 80); PC-A ise her bağlantı için işletim sisteminin seçtiği geçici bir port kullanır.</p>
+    <details class="quiz"><summary><span class="lab">Kendini dene. Önce sesli cevapla.</span><span class="q">TCP ile UDP'nin farkı ne? Her birine bir protokol örneği ver.</span><span class="act"><span class="c">Cevabı göster</span><span class="o">Cevabı gizle</span></span></summary>
+      <p class="ans">TCP bağlantı kurar, sıra numarası ve onayla güvenilir taşır (HTTP, SSH). UDP bağlantısız, onaysız, daha hafif (DNS, DHCP).</p></details>
+  </section>
+
+  <!-- 8 -->
+  <section id="s8">
+    <h2><span class="n">8</span>IPv6</h2>
+    <p class="lede">IPv6 adresi 128 bittir ve onaltılık (0-9 ve A-F) yazılır. Uzun olduğu için iki kuralla kısaltılır. LAN'larda prefix <code>/64</code> kullanılır: ilk 64 bit ağı, son 64 bit cihazı (interface ID) gösterir.</p>
+    <figure class="fig" id="f8">
+      <div class="stepbar"><button type="button" class="btn ghost" data-prev>Geri</button><span class="count"></span><button type="button" class="btn" data-next>İleri</button></div>
+      <p class="cap" aria-live="polite"></p>
+      <div class="stage">
+        <div class="v6" data-show="1">
+          <span class="half"><span><span class="g6">2001</span><span class="sep">:</span><span class="g6">0DB8</span><span class="sep">:</span><span class="g6">CAFE</span><span class="sep">:</span><span class="g6">00A1</span><span class="sep">:</span></span></span>
+          <span class="half"><span><span class="g6">0000</span><span class="sep">:</span><span class="g6">0000</span><span class="sep">:</span><span class="g6">0000</span><span class="sep">:</span><span class="g6">0009</span></span></span>
+        </div>
+        <div class="v6" data-show="2">
+          <span class="half"><span><span class="g6">2001</span><span class="sep">:</span><span class="g6"><s>0</s>DB8</span><span class="sep">:</span><span class="g6">CAFE</span><span class="sep">:</span><span class="g6"><s>00</s>A1</span><span class="sep">:</span></span></span>
+          <span class="half"><span><span class="g6"><s>000</s>0</span><span class="sep">:</span><span class="g6"><s>000</s>0</span><span class="sep">:</span><span class="g6"><s>000</s>0</span><span class="sep">:</span><span class="g6"><s>000</s>9</span></span></span>
+        </div>
+        <div class="v6" data-show="3">
+          <span class="half"><span><span class="g6">2001</span><span class="sep">:</span><span class="g6">DB8</span><span class="sep">:</span><span class="g6">CAFE</span><span class="sep">:</span><span class="g6">A1</span></span></span>
+          <span class="half"><span><span class="g6 z">::</span><span class="g6">9</span></span><small><code>::</code> üç sıfır grubunun yerini tutuyor</small></span>
+        </div>
+        <div class="v6" data-show="4">
+          <span class="half"><span><span class="g6 n">2001</span><span class="sep">:</span><span class="g6 n">DB8</span><span class="sep">:</span><span class="g6 n">CAFE</span><span class="sep">:</span><span class="g6 n">A1</span><span class="sep">:</span></span><small>ağ (prefix): ilk 64 bit</small></span>
+          <span class="half"><span><span class="g6 h">0</span><span class="sep">:</span><span class="g6 h">0</span><span class="sep">:</span><span class="g6 h">0</span><span class="sep">:</span><span class="g6 h">9</span></span><small>interface ID: son 64 bit</small></span>
+        </div>
+        <div class="v6" data-show="5">
+          <span class="half"><span><span class="g6 n">2001</span><span class="sep">:</span><span class="g6 n">DB8</span><span class="sep">:</span><span class="g6 n">CAFE</span><span class="sep">:</span><span class="g6 n">A1</span><span class="sep">:</span></span><small>router'ın RA ile duyurduğu <code>/64</code> prefix</small></span>
+          <span class="half"><span><span class="g6 h wide">interface ID</span></span><small>PC'nin kendi eklediği 64 bit</small></span>
+        </div>
+        <div class="v6rows" data-show="6">
+          <p><code>FE80::9</code><br>Link-local: <code>FE80::</code> ile başlar. Sadece aynı bağlantıda (link) geçerlidir, router başka ağa iletmez. IPv6 açık her arayüzde vardır.</p>
+          <p><code>2001:DB8:CAFE:A1::9</code><br>Global unicast: <code>2000::/3</code> aralığı, 2 veya 3 ile başlar; İnternette yönlendirilebilen adres türüdür. Bu örnek <code>2001:DB8::/32</code> bloğundan: dokümantasyon ve lab için ayrılmıştır, gerçek İnternette kullanılmaz.</p>
+        </div>
+      </div>
+    </figure>
+    <p class="ex"><b>Örnek.</b> <code>2001:0DB8:CAFE:00A1:0000:0000:0000:0009</code> kısaltılınca <code>2001:DB8:CAFE:A1::9</code> olur.</p>
+    <details class="quiz"><summary><span class="lab">Kendini dene. Önce sesli cevapla.</span><span class="q">Link-local adres ile global unicast adres farkı ne?</span><span class="act"><span class="c">Cevabı göster</span><span class="o">Cevabı gizle</span></span></summary>
+      <p class="ans">Link-local <code>FE80::</code> ile başlar, sadece aynı bağlantıda geçerlidir, router iletmez. Global unicast her yerde yönlendirilebilir adrestir.</p></details>
+  </section>
+
+  <!-- 9 -->
+  <section id="s9">
+    <h2><span class="n">9</span>Cisco IOS CLI modları</h2>
+    <p class="lede">IOS'ta prompt hangi modda olduğunu gösterir. Bir alt moda inmek için o modun komutunu yazarsın. <code>exit</code> bir üst moda çıkar, <code>end</code> hangi config modunda olursan ol privileged EXEC'e döner.</p>
+    <figure class="fig" id="f9">
+      <div class="stepbar"><button type="button" class="btn ghost" data-prev>Geri</button><span class="count"></span><button type="button" class="btn" data-next>İleri</button></div>
+      <p class="cap" aria-live="polite"></p>
+      <div class="stage split">
+        <svg class="dg lad" id="lad" viewBox="0 0 420 356" role="img" aria-label="IOS modları merdiveni: User EXEC, Privileged EXEC, Global configuration, Interface sub-mode ve Line sub-mode; aralarında geçiş komutları"></svg>
+        <div class="panel">
+          <pre class="term" id="term" aria-label="Örnek komut satırı"></pre>
+          <div class="save" data-show="8"><span><b>running-config</b>RAM, şu an çalışan ayar</span><svg viewBox="0 0 30 12" width="30" height="12" aria-hidden="true"><path d="M1 6h22" stroke="currentColor" stroke-width="2" fill="none"/><path d="M29 6l-8 -5v10z" fill="currentColor"/></svg><span><b>startup-config</b>NVRAM, açılışta yüklenir</span></div>
+        </div>
+      </div>
+    </figure>
+    <p class="ex"><b>Örnek.</b> <code>show</code> komutları privileged EXEC'te çalışır. Config modundayken başına <code>do</code> eklersin: <code>do show ip interface brief</code>.</p>
+    <details class="quiz"><summary><span class="lab">Kendini dene. Önce sesli cevapla.</span><span class="q">running-config ile startup-config farkı ne?</span><span class="act"><span class="c">Cevabı göster</span><span class="o">Cevabı gizle</span></span></summary>
+      <p class="ans">running-config RAM'de, şu an çalışan ayar; kapanınca kaybolur. startup-config NVRAM'de, açılışta yüklenir. <code>copy running-config startup-config</code> ile kaydedilir.</p></details>
+  </section>
+
+  <footer><p>Kaynak: <code>rehber/0-temeller.md</code> ve <code>rehber/1-adresleme.md</code>. Sayfadaki cihazlar ve adresler örnektir.</p></footer>
+  </main>
+</div>
+
+<script>
+(function(){
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+
+/* ---------- generic helpers ---------- */
+function range(spec){
+  const parts=spec.trim().split(/\s+/).map(t=>{const m=t.match(/^(\d+)(-)?(\d+)?$/);return m[2]?[+m[1],m[3]?+m[3]:Infinity]:[+m[1],+m[1]];});
+  return k=>parts.some(([a,b])=>k>=a&&k<=b);
+}
+function stepper(root,caps,hook){
+  const prev=$('[data-prev]',root),next=$('[data-next]',root),cnt=$('.count',root),cap=$('.cap',root);
+  const shows=$$('[data-show]',root).map(el=>[el,range(el.dataset.show)]);
+  const curs=$$('[data-cur]',root).map(el=>[el,range(el.dataset.cur)]);
+  const n=caps.length;let k=1;
+  function go(to){
+    k=Math.max(1,Math.min(n,to));
+    root.dataset.step=k;
+    shows.forEach(([el,f])=>el.toggleAttribute('hidden',!f(k)));
+    curs.forEach(([el,f])=>el.classList.toggle('cur',f(k)));
+    cnt.textContent='Adım '+k+' / '+n;
+    cap.innerHTML=caps[k-1];
+    prev.setAttribute('aria-disabled',k===1);
+    next.setAttribute('aria-disabled',k===n);
+    if(hook)hook(k);
+  }
+  prev.addEventListener('click',()=>go(k-1));
+  next.addEventListener('click',()=>go(k+1));
+  $('.stepbar',root).addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'){e.preventDefault();go(k+1);}
+    if(e.key==='ArrowLeft'){e.preventDefault();go(k-1);}
+  });
+  go(1);
+  return {go};
+}
+function arrow(x1,y1,x2,y2,cls,h){
+  h=h||8;const a=Math.atan2(y2-y1,x2-x1),bx=x2-h*Math.cos(a),by=y2-h*Math.sin(a),px=Math.sin(a)*h*.55,py=-Math.cos(a)*h*.55;
+  const f=v=>v.toFixed(1);
+  return '<g class="arr '+cls+'"><line x1="'+x1+'" y1="'+y1+'" x2="'+f(bx)+'" y2="'+f(by)+'"/><polygon points="'+f(x2)+','+f(y2)+' '+f(bx+px)+','+f(by+py)+' '+f(bx-px)+','+f(by-py)+'"/></g>';
+}
+function seg(x1,y1,x2,y2,cls){return '<g class="arr '+cls+'"><line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"/></g>';}
+
+/* ---------- topology (sections 1, 2, 5) ---------- */
+function pc(x,y,k,name,ip){return '<g class="dev pc '+k+'"><g transform="translate('+x+','+y+')"><rect class="body" x="-18" y="-14" width="36" height="24" rx="3"/><path class="ic" d="M0 10v6M-9 16h18"/></g><text class="tb" x="'+x+'" y="'+(y+31)+'" text-anchor="middle">'+name+'</text><text class="tm ip" x="'+x+'" y="'+(y+45)+'" text-anchor="middle">'+ip+'</text></g>';}
+function srv(x,y,k,name,ip){return '<g class="dev srv '+k+'"><g transform="translate('+x+','+y+')"><rect class="body" x="-13" y="-20" width="26" height="40" rx="3"/><path class="ic" d="M-7 -11h14M-7 -3h14"/><circle class="ic" cx="0" cy="10" r="2"/></g><text class="tb" x="'+x+'" y="'+(y+35)+'" text-anchor="middle">'+name+'</text><text class="tm ip" x="'+x+'" y="'+(y+49)+'" text-anchor="middle">'+ip+'</text></g>';}
+function sw(x,y,k,name){return '<g class="dev sw '+k+'"><g transform="translate('+x+','+y+')"><rect class="body" x="-24" y="-12" width="48" height="24" rx="4"/><path class="ic" d="M-13 -4h22m-5 -3l5 3l-5 3M13 4h-22m5 -3l-5 3l5 3"/></g><text class="tb" x="'+x+'" y="'+(y+28)+'" text-anchor="middle">'+name+'</text></g>';}
+function rt(x,y,k,name){return '<g class="dev rt '+k+'"><g transform="translate('+x+','+y+')"><circle class="body" r="19"/><path class="ic" d="M-11 0h22M0 -11v22M-11 0l4 -3m-4 3l4 3M11 0l-4 -3m4 3l-4 3M0 -11l-3 4m3 -4l3 4M0 11l-3 -4m3 4l3 -4"/></g><text class="tb" x="'+(x+25)+'" y="'+(y+5)+'">'+name+'</text></g>';}
+function topo(){
+  return ''
+  +'<g class="lan n1"><rect x="8" y="14" width="266" height="182" rx="10"/><text class="tb" x="20" y="34">LAN 1</text><text class="tm ip" x="64" y="34">172.16.1.0/24</text><text class="tm ip" x="232" y="120" text-anchor="middle">172.16.1.1</text></g>'
+  +'<g class="lan n2"><rect x="8" y="226" width="266" height="120" rx="10"/><text class="tb" x="20" y="246">LAN 2</text><text class="tm ip" x="64" y="246">172.16.2.0/24</text><text class="tm ip" x="232" y="307" text-anchor="middle">172.16.2.1</text></g>'
+  +'<g class="wan"><line class="link" x1="304" y1="122" x2="304" y2="271"/><text class="tm ip" x="316" y="144">172.16.3.1</text><text class="tb" x="316" y="192">WAN</text><text class="tm ip" x="316" y="209">172.16.3.0/30</text><text class="tm ip" x="316" y="258">172.16.3.2</text></g>'
+  +'<g class="links n1"><line class="link" x1="74" y1="66" x2="144" y2="98"/><line class="link" x1="74" y1="140" x2="144" y2="108"/><line class="link" x1="192" y1="103" x2="285" y2="103"/></g>'
+  +'<g class="links n2"><line class="link" x1="69" y1="290" x2="144" y2="290"/><line class="link" x1="192" y1="290" x2="285" y2="290"/></g>'
+  +pc(56,66,'pcA n1','PC-A','172.16.1.10')+pc(56,140,'pcB n1','PC-B','172.16.1.20')
+  +sw(168,103,'sw1 n1','SW1')+rt(304,103,'r1','R1')
+  +srv(56,290,'n2','SRV','172.16.2.50')+sw(168,290,'sw2 n2','SW2')+rt(304,290,'r2','R2');
+}
+const BC_LAN1=arrow(75,67,142,97.5,'a-bc')+arrow(143,108.5,77,138.5,'a-bc')+arrow(193,103,283,103,'a-bc');
+function env(x,y){return '<g class="env" transform="translate('+x+','+y+')"><rect class="f" x="-13" y="-9" width="26" height="18" rx="3"/><rect class="p" x="-7" y="-4" width="14" height="8" rx="1.5"/></g>';}
+
+/* section 1 */
+$('#f1 svg').innerHTML=topo()
+  +'<g class="ov" data-show="5">'+BC_LAN1+'<path class="stopx" d="M297 131l14 14M311 131l-14 14"/></g>';
+stepper($('#f1'),[
+  'İki LAN var: üstte LAN 1, altta LAN 2; her birinde cihazlar bir switch\'e bağlı.',
+  'Switch, çerçeveyi hedef MAC adresine bakarak doğru porta gönderir; bu Katman 2 işidir.',
+  'Router farklı ağları bağlar: paketi hedef IP adresine ve routing table\'a bakarak iletir, her arayüzü ayrı bir ağdadır.',
+  'Bu resimde WAN link, R1 ile R2 arasındaki tek kablodur: kendi alt ağı vardır, içinde sadece iki router arayüzü bulunur.',
+  'PC-A\'nın broadcast\'i LAN 1\'deki herkese gider; router onu diğer ağa geçirmez.'
+]);
+
+/* section 2 */
+const S1=seg(74,66,144,98,'a-l2')+arrow(192,103,284,103,'a-l2');
+const S2=arrow(304,122,304,270,'a-l2');
+const S3=seg(285,290,192,290,'a-l2')+arrow(144,290,71,290,'a-l2');
+$('#f2 svg').innerHTML=topo()
+  +'<g class="ov" data-show="1 4">'+S1+env(238,84)+'</g>'
+  +'<g class="ov" data-show="2 4">'+S2+env(282,211)+'</g>'
+  +'<g class="ov" data-show="3 4">'+S3+env(238,271)+'</g>';
+const HOPS=[
+  {t:'1. çerçeve: PC-A\'dan R1\'e',s:['00:00:00:AA:AA:AA','PC-A'],d:['00:00:00:11:11:01','R1, LAN 1 arayüzü']},
+  {t:'2. çerçeve: R1\'den R2\'ye',s:['00:00:00:11:11:02','R1, WAN arayüzü'],d:['00:00:00:22:22:02','R2, WAN arayüzü']},
+  {t:'3. çerçeve: R2\'den SRV\'ye',s:['00:00:00:22:22:01','R2, LAN 2 arayüzü'],d:['00:00:00:CC:CC:CC','SRV']}
+];
+function frameCard(i){
+  const h=HOPS[i];
+  return '<p class="pt">'+h.t+'</p>'
+  +'<div class="box b-l2"><p class="bh"><span>Frame (Katman 2)</span>'+(i?'<span class="chip">yeniden yazıldı</span>':'')+'</p>'
+  +'<dl class="kv"><dt>Kaynak MAC</dt><dd><code class="mac">'+h.s[0]+'</code><small>'+h.s[1]+'</small></dd><dt>Hedef MAC</dt><dd><code class="mac">'+h.d[0]+'</code><small>'+h.d[1]+'</small></dd></dl>'
+  +'<div class="box b-l3"><p class="bh"><span>Packet (Katman 3)</span>'+(i?'<span class="chip">aynı kaldı</span>':'')+'</p>'
+  +'<dl class="kv"><dt>Kaynak IP</dt><dd><code class="ipv">172.16.1.10</code><small>PC-A</small></dd><dt>Hedef IP</dt><dd><code class="ipv">172.16.2.50</code><small>SRV</small></dd></dl></div></div>';
+}
+function frameSum(){
+  return '<div class="sum">'+HOPS.map((h,i)=>'<div class="box b-l2"><p class="bh"><span>'+(i+1)+'. çerçeve</span></p>'
+    +'<dl class="kv"><dt>Kaynak MAC</dt><dd><code class="mac">'+h.s[0]+'</code><small>'+h.s[1]+'</small></dd><dt>Hedef MAC</dt><dd><code class="mac">'+h.d[0]+'</code><small>'+h.d[1]+'</small></dd></dl></div>').join('')
+    +'<div class="box b-l3"><p class="bh"><span>Packet, üç çerçevede de aynı</span></p><dl class="kv"><dt>Kaynak IP</dt><dd><code class="ipv">172.16.1.10</code></dd><dt>Hedef IP</dt><dd><code class="ipv">172.16.2.50</code></dd></dl></div></div>';
+}
+stepper($('#f2'),[
+  '1. çerçeve: PC-A\'nın MAC adresinden R1\'in MAC adresine gider; SW1 onu hedef MAC\'e bakarak R1\'in portuna gönderir.',
+  '2. çerçeve: R1 paketi yeni bir çerçeveye koyar; MAC adresleri değişir, IP adresleri aynı kalır.',
+  '3. çerçeve: R2 de yeni bir çerçeve yazar; bu kez hedef MAC, SRV\'nin kendi MAC adresidir.',
+  'Özet: IP adresleri baştan sona aynı kaldı, MAC adresleri her router\'da yeniden yazıldı.'
+],k=>{$('#p2').innerHTML=k<4?frameCard(k-1):frameSum();});
+
+/* ---------- section 3: prefix slider over one preset address ---------- */
+const ADDR=[172,16,5,173], W=[128,64,32,16,8,4,2,1];
+const b8=n=>n.toString(2).padStart(8,'0');
+(function(){
+  const octs=$('#octs');
+  octs.innerHTML=ADDR.map((v,i)=>'<div class="oct"><div class="dec"><span>'+v+'</span><small>'+(i+1)+'. octet</small></div>'
+    +'<div class="row">'+W.map(w=>'<span class="w">'+(i===3?w:'')+'</span>').join('')+'</div>'
+    +'<div class="row a">'+b8(v).split('').map(c=>'<span class="bit">'+c+'</span>').join('')+'</div>'
+    +'<div class="row m">'+'00000000'.split('').map(c=>'<span class="bit">'+c+'</span>').join('')+'</div>'
+    +'<div class="dec"><span class="mdec"></span><small>maske</small></div></div>').join('');
+  const aBits=$$('.row.a .bit',octs), mBits=$$('.row.m .bit',octs), mDec=$$('.mdec',octs);
+  const strip=$('#strip'), res=$('#res'), cap=$('#cap3'), out=$('#pfxo'), inp=$('#pfx');
+  const X=a=>40+a*340/256;
+  function draw(p){
+    const h=32-p, B=Math.pow(2,h), m=256-B, net=ADDR[3]&m, bc=net+B-1, last=ADDR[3];
+    out.textContent='/'+p;
+    aBits.forEach((el,i)=>{el.className='bit '+(i<p?'n':'h');});
+    mBits.forEach((el,i)=>{el.className='bit '+(i<p?'n':'h');el.textContent=i<p?'1':'0';});
+    [255,255,255,m].forEach((v,i)=>{mDec[i].textContent=v;});
+    let s='<rect class="bar" x="40" y="24" width="340" height="18" rx="2"/>';
+    s+='<rect class="blk" x="'+X(net)+'" y="24" width="'+(X(bc+1)-X(net))+'" height="18"/>';
+    for(let a=B;a<256;a+=B)s+='<line class="tk" x1="'+X(a)+'" y1="24" x2="'+X(a)+'" y2="42"/>';
+    s+='<rect class="e-n" x="'+X(net)+'" y="24" width="2.5" height="18"/><rect class="e-b" x="'+(X(bc+1)-2.5)+'" y="24" width="2.5" height="18"/>';
+    const mx=X(last+.5);
+    s+='<path class="me" d="M'+(mx-4)+' 15h8l-4 7z"/><text class="tm tb" x="'+mx+'" y="11" text-anchor="middle">173</text>';
+    s+='<text class="tm" x="'+(X(net)-5)+'" y="57" text-anchor="end" style="fill:var(--net)">'+net+'</text><text class="tm" x="'+(X(bc+1)+5)+'" y="57" style="fill:var(--bc)">'+bc+'</text>';
+    strip.innerHTML=s;
+    const sp=p-24, pre='172.16.5.';
+    const bitsOf=v=>'<span class="b8">'+b8(v).split('').map((c,i)=>'<i class="'+(i<sp?'n':'h')+'">'+c+'</i>').join('')+'</span>';
+    res.innerHTML=
+      '<dt>Maske</dt><dd>255.255.255.'+m+'</dd>'
+     +'<dt>Host biti</dt><dd>32 - '+p+' = '+h+'</dd>'
+     +'<dt>Blok boyu</dt><dd>2^'+h+' = '+B+'</dd>'
+     +'<dt>Kullanılabilir</dt><dd>2^'+h+' - 2 = '+(B-2)+'</dd>'
+     +'<dt>Network</dt><dd><span class="netv">'+pre+net+'</span>'+bitsOf(net)+'</dd>'
+     +'<dt>Broadcast</dt><dd><span class="bcv">'+pre+bc+'</span>'+bitsOf(bc)+'</dd>'
+     +'<dt>İlk kullanılabilir</dt><dd>'+pre+(net+1)+'</dd>'
+     +'<dt>Son kullanılabilir</dt><dd>'+pre+(bc-1)+'</dd>';
+    cap.innerHTML='<code>/'+p+'</code>: '+p+' ağ biti, '+h+' host biti; blok boyu <code>2^'+h+' = '+B+'</code>, 173 sayısı '+net+' ile '+bc+' arasındaki blokta. Network\'te host bitleri hep 0, broadcast\'te hep 1.';
+    inp.setAttribute('aria-valuetext','/'+p);
+  }
+  inp.addEventListener('input',()=>draw(+inp.value));
+  draw(+inp.value);
+})();
+
+/* ---------- section 4: the guide's worked VLSM example, fixed ---------- */
+const V=[
+  {n:'A',need:100,p:25,size:128,start:0,why:'<code>/26</code> (64) yetmez, <code>/25</code> (128) yeter',from:'verilen bloğun başı'},
+  {n:'B',need:50,p:26,size:64,start:128,why:'<code>/27</code> (32) yetmez, <code>/26</code> (64) yeter',from:'127 + 1 = 128'},
+  {n:'C',need:20,p:27,size:32,start:192,why:'<code>/28</code> (16) yetmez, <code>/27</code> (32) yeter',from:'191 + 1 = 192'},
+  {n:'D',need:6,p:29,size:8,start:224,why:'<code>/30</code> (4) yetmez, <code>/29</code> (8) tam yeter',from:'223 + 1 = 224'},
+  {n:'E',need:2,p:30,size:4,start:232,why:'<code>/30</code> (4) tam yeter',from:'231 + 1 = 232'}
+];
+(function(){
+  const X=a=>18+a*1.5, Z=a=>18+(a-224)*12, P='10.20.30.';
+  let s='<text class="tb" x="18" y="18">10.20.30.0/24</text><text class="mu" x="112" y="18">256 adres</text>';
+  s+='<rect class="base" x="18" y="28" width="384" height="34" rx="2"/>';
+  V.forEach((v,i)=>{
+    const st=i+2, x=X(v.start), w=v.size*1.5;
+    s+='<g data-show="'+st+'-" data-cur="'+st+'"><rect class="blk" x="'+x+'" y="28" width="'+w+'" height="34"/>'
+      +(w>40?'<rect class="e-n" x="'+x+'" y="28" width="2.5" height="34"/><rect class="e-b" x="'+(x+w-2.5)+'" y="28" width="2.5" height="34"/>':'')
+      +(w>40?'<text class="tb" x="'+(x+w/2)+'" y="50" text-anchor="middle">'+v.n+' /'+v.p+'</text>':'')+'</g>';
+  });
+  [[1,128],[2,192],[3,224]].forEach(([st,a])=>{s+='<text class="mu" data-show="'+(st+1)+'" x="'+(X(a)+X(256))/2+'" y="50" text-anchor="middle">boş</text>';});
+  s+='<text class="mu" data-show="1" x="210" y="50" text-anchor="middle">hepsi boş</text>';
+  [[0,'start',1],[128,'middle',2],[192,'middle',3],[224,'middle',4]].forEach(([a,an,st])=>{s+='<text class="tm" data-show="'+st+'-" x="'+X(a)+'" y="78" text-anchor="'+an+'">'+a+'</text>';});
+  s+='<text class="tm" x="402" y="78" text-anchor="end">255</text>';
+  // zoom on the last 32 addresses
+  s+='<g data-show="5-"><path class="brk" d="M354 84v4h48v-4"/><path class="zoomln" d="M354 88L18 118M402 88V118"/>'
+    +'<text class="mu" x="398" y="108" text-anchor="end">224 - 255, büyütülmüş</text>'
+    +'<rect class="base" x="18" y="120" width="384" height="34" rx="2"/>'
+    +'<text class="tm" x="18" y="170">224</text><text class="tm" x="402" y="170" text-anchor="end">255</text></g>';
+  [[3,5],[4,6]].forEach(([i,st])=>{
+    const v=V[i], x=Z(v.start), w=v.size*12;
+    s+='<g data-show="'+st+'-" data-cur="'+st+'"><rect class="blk" x="'+x+'" y="120" width="'+w+'" height="34"/>'
+      +'<rect class="e-n" x="'+x+'" y="120" width="12" height="34"/><rect class="e-b" x="'+(x+w-12)+'" y="120" width="12" height="34"/>';
+    for(let c=2;c<v.size-1;c++)s+='<line class="cell" x1="'+(x+c*12)+'" y1="120" x2="'+(x+c*12)+'" y2="154"/>';
+    s+='<text class="tm" x="'+(x+w)+'" y="170" text-anchor="middle">'+(v.start+v.size)+'</text>'
+      +'<text class="tb" x="'+(x+w/2)+'" y="188" text-anchor="middle">'+v.n+' /'+v.p+'</text></g>';
+  });
+  s+='<text class="mu" data-show="5" x="258" y="142" text-anchor="middle">boş</text><text class="mu" data-show="6" x="282" y="142" text-anchor="middle">boş</text><text class="mu" data-show="7" x="282" y="142" text-anchor="middle">236 - 255 boş kaldı</text>';
+  $('#rul').innerHTML=s;
+
+  function panel(k){
+    if(k===1)return '<p class="pt">İhtiyaçlar, büyükten küçüğe</p><ul class="needs">'+V.map(v=>'<li>'+v.n+' = '+v.need+' host</li>').join('')+'</ul><p class="tnote">Her ağ için <code>host + 2</code> adres gerekir: network ve broadcast için 2 eklenir.</p>';
+    if(k===7)return '<table><thead><tr><th>Ağ</th><th>Prefix</th><th class="num">Network</th><th class="num">İlk - son</th><th class="num">Broadcast</th><th class="num">Kullanı&shy;labilir</th></tr></thead><tbody>'
+      +V.map(v=>{const bc=v.start+v.size-1;return '<tr><td>'+v.n+'</td><td class="mono">/'+v.p+'</td><td class="num mono netv">.'+v.start+'</td><td class="num mono nw">.'+(v.start+1)+' - .'+(bc-1)+'</td><td class="num mono bcv">.'+bc+'</td><td class="num">'+(v.size-2)+'</td></tr>';}).join('')
+      +'</tbody></table><p class="tnote">Bütün adresler <code>10.20.30</code> ile başlar, tabloda sadece son octet yazıyor. 0, 128, 192, 224, 232 sırasıyla 128, 64, 32, 8, 4\'ün katı.</p>';
+    const v=V[k-2], bc=v.start+v.size-1, left=256-(bc+1);
+    return '<p class="pt">'+v.n+' ağı</p><dl class="kv">'
+      +'<dt>İhtiyaç</dt><dd>'+v.need+' host + 2 = '+(v.need+2)+' adres</dd>'
+      +'<dt>Blok</dt><dd>'+v.why+'</dd>'
+      +'<dt>Başlangıç</dt><dd><code class="netv">'+P+v.start+'</code> <small>'+v.from+'</small></dd>'
+      +'<dt>Broadcast</dt><dd><code class="bcv">'+P+bc+'</code> <small>'+v.start+' + '+v.size+' - 1 = '+bc+'</small></dd>'
+      +'<dt>Kullanılabilir</dt><dd><code>'+P+(v.start+1)+'</code> - <code>'+P+(bc-1)+'</code> <small>'+(v.size-2)+' adres</small></dd>'
+      +'<dt>Geriye kalan</dt><dd><code>'+P+(bc+1)+'</code> - <code>'+P+'255</code> <small>'+left+' adres</small></dd></dl>';
+  }
+  stepper($('#f4'),[
+    'Elimizde <code>10.20.30.0/24</code> var, yani 256 adres; ihtiyaçlar büyükten küçüğe sıralı: A = 100, B = 50, C = 20, D = 6, E = 2 host.',
+    'A için 102 adres lazım: <code>/26</code> (64) yetmez, <code>/25</code> (128) yeter; blok 0\'dan başlar, broadcast 127.',
+    'B için 52 adres lazım: <code>/26</code> (64) yeter; bir önceki broadcast\'in hemen ardından, 128\'den başlar.',
+    'C için 22 adres lazım: <code>/27</code> (32) yeter; 192\'den başlar, broadcast 223.',
+    'D için 8 adres lazım: <code>/29</code> (8) tam yeter; 224\'ten başlar, broadcast 231.',
+    'E için 4 adres lazım: <code>/30</code> (4) tam yeter; 232\'den başlar, broadcast 235.',
+    'Kontrol: her network kendi blok boyunun katında başlıyor, her broadcast + 1 sıradaki network, hiçbir aralık çakışmıyor.'
+  ],k=>{$('#p4').innerHTML=panel(k);});
+})();
+
+/* ---------- section 5 ---------- */
+function ringPc(x,y){return '<rect class="ring" x="'+(x-43)+'" y="'+(y-20)+'" width="86" height="70" rx="9"/>';}
+const RING_SRV='<rect class="ring" x="13" y="265" width="86" height="79" rx="9"/>', RING_R1='<rect class="ring" x="280" y="79" width="68" height="48" rx="12"/>';
+const cacheTbl=row=>'<p class="pt">PC-A\'nın ARP cache\'i</p><table><thead><tr><th>IP adresi</th><th>MAC adresi</th></tr></thead><tbody>'+(row||'<tr><td colspan="2">boş</td></tr>')+'</tbody></table>';
+$('#f5a svg').innerHTML=topo()
+  +'<g class="ov" data-show="1">'+ringPc(56,66)+ringPc(56,140)+'</g>'
+  +'<g class="ov" data-show="2">'+BC_LAN1+'</g>'
+  +'<g class="ov" data-show="3">'+ringPc(56,140)+seg(74,140,144,108,'a-ink')+arrow(143,97.5,77,67.5,'a-ink')+'</g>'
+  +'<g class="ov" data-show="4">'+seg(74,66,144,98,'a-l2')+arrow(143,108.5,77,138.5,'a-l2')+'</g>';
+$('#f5b svg').innerHTML=topo()
+  +'<g class="ov" data-show="1">'+ringPc(56,66)+RING_SRV+RING_R1+'</g>'
+  +'<g class="ov" data-show="2">'+BC_LAN1+'</g>'
+  +'<g class="ov" data-show="3">'+RING_R1+seg(285,103,192,103,'a-ink')+arrow(143,97.5,77,67.5,'a-ink')+'</g>'
+  +'<g class="ov" data-show="4">'+seg(74,66,144,98,'a-l2')+arrow(192,103,284,103,'a-l2')+'</g>';
+const stA=stepper($('#f5a'),[
+  'PC-A, PC-B\'ye (<code>172.16.1.20</code>) veri gönderecek: hedef kendi ağında, ama PC-B\'nin MAC adresini bilmiyor.',
+  'PC-A bir ARP request gönderir: "Bu IP kimin?"; request broadcast\'tir, LAN\'daki herkese gider.',
+  'Sadece o IP\'nin sahibi olan PC-B, ARP reply ile kendi MAC adresini döner; reply doğrudan PC-A\'ya gider.',
+  'PC-A eşleşmeyi ARP cache\'e yazar ve çerçeveyi PC-B\'nin MAC adresine gönderir.'
+],k=>{
+  const P=$('#p5a');
+  if(k===1)P.innerHTML='<div class="say"><b>PC-A düşünüyor</b>Hedef <code class="ipv">172.16.1.20</code>. Benim ağım <code class="ipv">172.16.1.0/24</code>. Hedef aynı ağda.</div>'+cacheTbl();
+  if(k===2)P.innerHTML='<div class="say bc"><b>ARP request, broadcast</b><code class="ipv">172.16.1.20</code> kimin?</div>'+cacheTbl();
+  if(k===3)P.innerHTML='<div class="say"><b>ARP reply, PC-B\'den PC-A\'ya</b><code class="ipv">172.16.1.20</code> bende. MAC adresim <code class="mac">00:00:00:BB:BB:BB</code></div>'+cacheTbl();
+  if(k===4)P.innerHTML=cacheTbl('<tr><td><code class="ipv">172.16.1.20</code></td><td><code class="mac">00:00:00:BB:BB:BB</code></td></tr>')+'<p class="tnote">Çerçevenin hedef MAC\'i: <code class="mac">00:00:00:BB:BB:BB</code>, PC-B.</p>';
+});
+const stB=stepper($('#f5b'),[
+  'PC-A, SRV\'ye (<code>172.16.2.50</code>) veri gönderecek: hedef başka ağda, paket default gateway\'e (<code>172.16.1.1</code>) teslim edilecek.',
+  'PC-A bu kez hedefin değil, default gateway\'in MAC adresini sorar; request yine broadcast\'tir.',
+  'R1, ARP reply ile LAN 1\'e bakan arayüzünün MAC adresini döner.',
+  'PC-A çerçeveyi R1\'in MAC adresine gönderir; içindeki paketin hedef IP\'si yine SRV\'dir.'
+],k=>{
+  const P=$('#p5b');
+  if(k===1)P.innerHTML='<div class="say"><b>PC-A düşünüyor</b>Hedef <code class="ipv">172.16.2.50</code>. Benim ağım <code class="ipv">172.16.1.0/24</code>. Hedef başka ağda, default gateway\'im <code class="ipv">172.16.1.1</code>.</div>'+cacheTbl();
+  if(k===2)P.innerHTML='<div class="say bc"><b>ARP request, broadcast</b><code class="ipv">172.16.1.1</code> kimin?</div>'+cacheTbl();
+  if(k===3)P.innerHTML='<div class="say"><b>ARP reply, R1\'den PC-A\'ya</b><code class="ipv">172.16.1.1</code> bende. MAC adresim <code class="mac">00:00:00:11:11:01</code></div>'+cacheTbl();
+  if(k===4)P.innerHTML=cacheTbl('<tr><td><code class="ipv">172.16.1.1</code></td><td><code class="mac">00:00:00:11:11:01</code></td></tr>')+'<p class="tnote">Çerçevenin hedef MAC\'i: <code class="mac">00:00:00:11:11:01</code>, R1. Paketin hedef IP\'si: <code class="ipv">172.16.2.50</code>, SRV.</p>';
+});
+function scen(b){
+  $('#scA').setAttribute('aria-pressed',!b);$('#scB').setAttribute('aria-pressed',b);
+  $('#f5a').toggleAttribute('hidden',b);$('#f5b').toggleAttribute('hidden',!b);
+  (b?stB:stA).go(1);
+}
+$('#scA').addEventListener('click',()=>scen(false));
+$('#scB').addEventListener('click',()=>scen(true));
+
+/* ---------- sequence diagrams (sections 6, 7) ---------- */
+function head(cx,w,l1,l2){return '<rect class="head" x="'+(cx-w/2)+'" y="6" width="'+w+'" height="'+(l2?40:26)+'" rx="6"/><text class="tb" x="'+cx+'" y="24" text-anchor="middle">'+l1+'</text>'+(l2?'<text class="tm mu" x="'+cx+'" y="39" text-anchor="middle">'+l2+'</text>':'');}
+function msg(st,x1,x2,y,label,lx,both){
+  return '<g class="msg" data-show="'+st+'-" data-cur="'+st+'">'+arrow(x1,y,x2,y,'a-ink')+(both?arrow(x2,y,x1,y,'a-ink'):'')
+    +'<text x="'+lx+'" y="'+(y-7)+'" text-anchor="middle">'+label+'</text></g>';
+}
+$('#seq6').innerHTML=head(84,140,'PC-C, istemci','UDP port 68')+head(336,140,'DHCP sunucusu','UDP port 67')
+  +'<line class="life" x1="84" y1="46" x2="84" y2="220"/><line class="life" x1="336" y1="46" x2="336" y2="220"/>'
+  +msg(1,84,336,82,'<tspan class="tb">D</tspan>iscover',210)+msg(2,336,84,122,'<tspan class="tb">O</tspan>ffer',210)
+  +msg(3,84,336,162,'<tspan class="tb">R</tspan>equest',210)+msg(4,336,84,202,'<tspan class="tb">A</tspan>cknowledge',210);
+stepper($('#f6'),[
+  'Discover: istemci bir DHCP sunucusu arar.',
+  'Offer: sunucu bir adres önerir; bu örnekte <code>172.16.1.30</code>.',
+  'Request: istemci o teklifi ister.',
+  'Acknowledge: sunucu onaylar; adres bir süre için kiralanmış olur (lease).'
+],k=>{
+  const v=k===4, e='<span class="mu">henüz yok</span>';
+  $('#p6').innerHTML='<div class="card"><p class="pt">PC-C\'nin ayarları</p><dl class="kv">'
+    +'<dt>IP adresi</dt><dd>'+(v?'<span class="ipv">172.16.1.30</span>':e)+'</dd>'
+    +'<dt>Subnet mask</dt><dd>'+(v?'255.255.255.0':e)+'</dd>'
+    +'<dt>Default gateway</dt><dd>'+(v?'<span class="ipv">172.16.1.1</span>':e)+'</dd>'
+    +'<dt>DNS sunucusu</dt><dd>'+(v?'<span class="ipv">172.16.2.50</span>':e)+'</dd></dl></div>'
+    +(k===2||k===3?'<p class="tnote">Önerilen adres: <code class="ipv">172.16.1.30</code></p>':'')
+    +(v?'<p class="tnote">Dördünü de DHCP verdi, PC-C hiçbirini elle girmedi.</p>':'');
+});
+
+$('#seq7').innerHTML=head(60,96,'PC-A')+head(210,124,'SRV, DNS servisi','UDP port 53')+head(360,116,'SRV, web servisi','TCP port 80')
+  +'<line class="life" x1="60" y1="32" x2="60" y2="290"/><line class="life" x1="210" y1="46" x2="210" y2="290"/><line class="life" x1="360" y1="46" x2="360" y2="290"/>'
+  +msg(2,60,210,82,'DNS query',135)+msg(3,210,60,116,'DNS response',135)
+  +msg(4,60,360,164,'SYN',285)+msg(5,360,60,198,'SYN-ACK',285)+msg(6,60,360,232,'ACK',285)+msg(7,60,360,270,'HTTP verisi',285,true);
+stepper($('#f7'),[
+  'PC-A <code>www.example.com</code> sayfasını açmak istiyor: ismi biliyor, IP adresini bilmiyor.',
+  'DNS query: PC-A ismi DNS sunucusuna sorar; UDP bağlantı kurmaz, sorguyu direkt gönderir.',
+  'DNS response: sunucu A kaydıyla IPv4 adresini verir; bu örnekte <code>172.16.2.50</code>, yani SRV.',
+  'Sıra HTTP\'de, yani TCP\'de: TCP önce bağlantı kurar, PC-A web sunucusuna SYN gönderir.',
+  'Web sunucusu SYN-ACK ile cevap verir.',
+  'PC-A ACK gönderir: three-way handshake tamam, bağlantı kuruldu.',
+  'Artık veri gönderilir; TCP sıra numarası ve onay ile kayıp veriyi yeniden gönderir.'
+]);
+
+/* ---------- section 8 ---------- */
+stepper($('#f8'),[
+  'Adres 128 bittir: onaltılık yazılır, 16 bitlik 8 grup halinde.',
+  'Kısaltma 1: her grubun baştaki sıfırları atılır; <code>0DB8</code> → <code>DB8</code>, <code>00A1</code> → <code>A1</code>, <code>0000</code> → <code>0</code>.',
+  'Kısaltma 2: art arda sıfır grupları bir kez <code>::</code> ile yazılır; adres <code>2001:DB8:CAFE:A1::9</code> olur.',
+  '<code>/64</code>: ilk 64 bit ağı, son 64 bit cihazı (interface ID) gösterir.',
+  'SLAAC: router, RA mesajıyla <code>/64</code> prefix\'i duyurur; PC bu prefix\'e kendi interface ID\'sini ekleyip adresini kendisi oluşturur.',
+  'İki adres türü: link-local sadece aynı bağlantıda geçerlidir, global unicast yönlendirilebilir.'
+]);
+
+/* ---------- section 9 ---------- */
+(function(){
+  const M=[[8,8,'User EXEC','Router>','1'],[38,82,'Privileged EXEC','Router#','2 7 8'],[68,156,'Global configuration','Router(config)#','3 5'],[98,230,'Interface sub-mode','Router(config-if)#','4'],[98,304,'Line sub-mode','Router(config-line)#','6']];
+  let s='';
+  const con=(cur,d,head,label,lx,ly,extra)=>'<g class="con" data-cur="'+cur+'"><path d="'+d+'"/><polygon points="'+head+'"/><text class="tm" x="'+lx+'" y="'+ly+'">'+label+'</text>'+(extra||'')+'</g>';
+  s+=con('2','M22 52V104H30','38,104 30,100 30,108','enable',34,72);
+  s+=con('3','M52 126V178H60','68,178 60,174 60,182','configure terminal',64,146);
+  s+=con('4 5','M82 200V252H90','98,252 90,248 90,256','interface g0/0/0',94,220,'<text class="tm mu" x="224" y="220">geri: exit</text>');
+  s+=con('6','M82 252V326H90','98,326 90,322 90,330','line console 0 veya line vty 0 4',94,294);
+  s+=con('7','M324 326H404V104H272M324 252H404M294 178H404','264,104 272,100 272,108','end (Ctrl+Z)',316,96);
+  s+='<text class="tm mu" x="208" y="146">geri: exit</text>';
+  M.forEach(m=>{s+='<g class="mode" data-cur="'+m[4]+'"><rect x="'+m[0]+'" y="'+m[1]+'" width="226" height="44" rx="7"/><text class="tb" x="'+(m[0]+12)+'" y="'+(m[1]+18)+'">'+m[2]+'</text><text class="tm" x="'+(m[0]+12)+'" y="'+(m[1]+35)+'">'+m[3]+'</text></g>';});
+  $('#lad').innerHTML=s;
+  const T=[['Router>','enable'],['Router#','configure terminal'],['Router(config)#','interface g0/0/0'],['Router(config-if)#','exit'],['Router(config)#','line console 0'],['Router(config-line)#','end'],['Router#','copy running-config startup-config'],['Router#','']];
+  stepper($('#f9'),[
+    'Bağlanınca User EXEC\'tesin: burada sadece basit <code>show</code> komutları çalışır.',
+    '<code>enable</code> ile User EXEC\'ten privileged EXEC\'e geçersin; prompt <code>Router#</code> olur.',
+    '<code>configure terminal</code> ile global configuration moduna girersin.',
+    '<code>interface g0/0/0</code> ile o arayüzün interface sub-mode\'una girersin.',
+    '<code>exit</code> bir üst moda çıkar: global configuration\'a döndün.',
+    '<code>line console 0</code> ile line sub-mode\'a girersin.',
+    '<code>end</code>, hangi config modunda olursan ol privileged EXEC\'e döner.',
+    '<code>copy running-config startup-config</code>, çalışan ayarı kalıcı belleğe kaydeder.'
+  ],k=>{
+    let h='';
+    for(let i=0;i<k-1;i++)h+='<span class="ln">'+T[i][0]+' <b>'+T[i][1].split(' ').map(w=>'<span class="nw">'+w+'</span>').join(' ')+'</b></span>';
+    h+='<span class="ln"><span class="now">'+T[k-1][0]+'</span></span>';
+    $('#term').innerHTML=h;
+  });
+})();
+
+/* ---------- rail: mark the section in view ---------- */
+if('IntersectionObserver' in window){
+  const links=$$('.rail nav a'), map={};
+  links.forEach(a=>{map[a.getAttribute('href').slice(1)]=a;});
+  const io=new IntersectionObserver(es=>{
+    es.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.removeAttribute('aria-current'));map[e.target.id].setAttribute('aria-current','true');}});
+  },{rootMargin:'-20% 0px -70% 0px'});
+  $$('main section').forEach(sec=>io.observe(sec));
+}
+})();
+</script>
+</body>
+</html>
