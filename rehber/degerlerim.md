@@ -1,36 +1,36 @@
 # Değerlerim
 
-Bu sayfadaki değerler N = 84 için hesaplandı. Diğer rehber dosyalarındaki `<...>` yer tutucularının (placeholder) yerine buradaki değerler gelir. Yöntem `1-adresleme.md` içinde, bu projedeki hesabın açıklaması aşağıda "A1 nasıl bulundu" başlığında.
+Bu sayfadaki değerler N = 84 için hesaplandı; bütün rehberler bu değerleri kullanır. Hesabın adım adım anlatımı `1-adresleme.md` içinde, kısa özeti aşağıda "A1 nasıl bulundu" başlığında.
 
 - N (öğrenci numaranın son iki hanesi): 84
 - X (N + 100): 184
 - Router: Cisco 2911. Yönergedeki `G0/0/0` → `G0/0`, `G0/0/1` → `G0/1`, `G0/1/0` → `G0/2`.
 
-## Placeholder değerleri
+## Adresler (hızlı bakış)
 
-| Placeholder | Değer | Hangi kural |
+| Kısa ad | Değer | Hangi kural |
 |---|---|---|
-| `<N>` | 84 | Öğrenci numarasının son iki hanesi |
-| `<X>` | 184 | N + 100 |
-| `<ENG-NET>` | 192.168.84.0 | Engineering network adresi |
-| `<ENG-MASK>` | 255.255.255.192 (/26) | Engineering maskesi (noktalı) |
-| `<ENG-GW>` | 192.168.84.1 | Engineering ilk kullanılabilir, HQ-R1 G0/0 |
-| `<S1-SVI>` | 192.168.84.2 | Engineering ikinci kullanılabilir, S1 interface VLAN 1 |
-| `<SALES-NET>` | 192.168.84.64 | Sales network adresi |
-| `<SALES-MASK>` | 255.255.255.224 (/27) | Sales maskesi |
-| `<SALES-GW>` | 192.168.84.65 | Sales ilk kullanılabilir, HQ-R1 G0/1 |
-| `<SUP-NET>` | 192.168.84.96 | Support network adresi |
-| `<SUP-MASK>` | 255.255.255.240 (/28) | Support maskesi |
-| `<SUP-GW>` | 192.168.84.97 | Support ilk kullanılabilir, OPS-R2 G0/0 |
-| `<PC4-IP>` | 192.168.84.110 | Support son kullanılabilir |
-| `<SRV-NET>` | 192.168.84.112 | Server network adresi |
-| `<SRV-MASK>` | 255.255.255.240 (/28) | Server maskesi |
-| `<SRV-GW>` | 192.168.84.113 | Server ilk kullanılabilir, OPS-R2 G0/1 |
-| `<SRV1-IP>` | 192.168.84.126 | Server son kullanılabilir |
-| `<WAN-NET>` | 192.168.84.128 | WAN network adresi |
-| `<WAN-MASK>` | 255.255.255.252 (/30) | WAN maskesi |
-| `<WAN-HQ>` | 192.168.84.129 | WAN ilk kullanılabilir, HQ-R1 G0/2 |
-| `<WAN-OPS>` | 192.168.84.130 | WAN ikinci kullanılabilir, OPS-R2 G0/2 |
+| N | 84 | Öğrenci numarasının son iki hanesi |
+| X | 184 | N + 100 |
+| ENG-NET | 192.168.84.0 | Engineering network adresi |
+| ENG-MASK | 255.255.255.192 (/26) | Engineering maskesi (noktalı) |
+| ENG-GW | 192.168.84.1 | Engineering ilk kullanılabilir, HQ-R1 G0/0 |
+| S1-SVI | 192.168.84.2 | Engineering ikinci kullanılabilir, S1 interface VLAN 1 |
+| SALES-NET | 192.168.84.64 | Sales network adresi |
+| SALES-MASK | 255.255.255.224 (/27) | Sales maskesi |
+| SALES-GW | 192.168.84.65 | Sales ilk kullanılabilir, HQ-R1 G0/1 |
+| SUP-NET | 192.168.84.96 | Support network adresi |
+| SUP-MASK | 255.255.255.240 (/28) | Support maskesi |
+| SUP-GW | 192.168.84.97 | Support ilk kullanılabilir, OPS-R2 G0/0 |
+| PC4-IP | 192.168.84.110 | Support son kullanılabilir |
+| SRV-NET | 192.168.84.112 | Server network adresi |
+| SRV-MASK | 255.255.255.240 (/28) | Server maskesi |
+| SRV-GW | 192.168.84.113 | Server ilk kullanılabilir, OPS-R2 G0/1 |
+| SRV1-IP | 192.168.84.126 | Server son kullanılabilir |
+| WAN-NET | 192.168.84.128 | WAN network adresi |
+| WAN-MASK | 255.255.255.252 (/30) | WAN maskesi |
+| WAN-HQ | 192.168.84.129 | WAN ilk kullanılabilir, HQ-R1 G0/2 |
+| WAN-OPS | 192.168.84.130 | WAN ikinci kullanılabilir, OPS-R2 G0/2 |
 
 ## DHCP hariç tutulan aralıklar (B4)
 

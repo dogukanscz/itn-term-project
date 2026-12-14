@@ -827,18 +827,18 @@ stepper($('#f8'),[
   const con=(cur,d,head,label,lx,ly,extra)=>'<g class="con" data-cur="'+cur+'"><path d="'+d+'"/><polygon points="'+head+'"/><text class="tm" x="'+lx+'" y="'+ly+'">'+label+'</text>'+(extra||'')+'</g>';
   s+=con('2','M22 52V104H30','38,104 30,100 30,108','enable',34,72);
   s+=con('3','M52 126V178H60','68,178 60,174 60,182','configure terminal',64,146);
-  s+=con('4 5','M82 200V252H90','98,252 90,248 90,256','interface g0/0/0',94,220,'<text class="tm mu" x="224" y="220">geri: exit</text>');
+  s+=con('4 5','M82 200V252H90','98,252 90,248 90,256','interface g0/0',94,220,'<text class="tm mu" x="224" y="220">geri: exit</text>');
   s+=con('6','M82 252V326H90','98,326 90,322 90,330','line console 0 veya line vty 0 4',94,294);
   s+=con('7','M324 326H404V104H272M324 252H404M294 178H404','264,104 272,100 272,108','end (Ctrl+Z)',316,96);
   s+='<text class="tm mu" x="208" y="146">geri: exit</text>';
   M.forEach(m=>{s+='<g class="mode" data-cur="'+m[4]+'"><rect x="'+m[0]+'" y="'+m[1]+'" width="226" height="44" rx="7"/><text class="tb" x="'+(m[0]+12)+'" y="'+(m[1]+18)+'">'+m[2]+'</text><text class="tm" x="'+(m[0]+12)+'" y="'+(m[1]+35)+'">'+m[3]+'</text></g>';});
   $('#lad').innerHTML=s;
-  const T=[['Router>','enable'],['Router#','configure terminal'],['Router(config)#','interface g0/0/0'],['Router(config-if)#','exit'],['Router(config)#','line console 0'],['Router(config-line)#','end'],['Router#','copy running-config startup-config'],['Router#','']];
+  const T=[['Router>','enable'],['Router#','configure terminal'],['Router(config)#','interface g0/0'],['Router(config-if)#','exit'],['Router(config)#','line console 0'],['Router(config-line)#','end'],['Router#','copy running-config startup-config'],['Router#','']];
   stepper($('#f9'),[
     'Bağlanınca User EXEC\'tesin: burada sadece basit <code>show</code> komutları çalışır.',
     '<code>enable</code> ile User EXEC\'ten privileged EXEC\'e geçersin; prompt <code>Router#</code> olur.',
     '<code>configure terminal</code> ile global configuration moduna girersin.',
-    '<code>interface g0/0/0</code> ile o arayüzün interface sub-mode\'una girersin.',
+    '<code>interface g0/0</code> ile o arayüzün interface sub-mode\'una girersin.',
     '<code>exit</code> bir üst moda çıkar: global configuration\'a döndün.',
     '<code>line console 0</code> ile line sub-mode\'a girersin.',
     '<code>end</code>, hangi config modunda olursan ol privileged EXEC\'e döner.',

@@ -7,7 +7,7 @@ Bu kısmı Packet Tracer'da değil, kendi Mac'inde yaparsın. Dört capture (pak
 **Wireshark ve yakalama izni**
 1. Yönerge 4.x istiyor, güncel Stable sürüm ise 5.x. wireshark.org/download sayfasında Old Stable Release (4.x) altındaki macOS Universal Disk Image dosyasını indir, `.dmg`'yi aç, Wireshark'ı Applications'a sürükle. Zaten kuruluysa sürüm Wireshark > About Wireshark'ta yazar.
 2. macOS ağ kartını dinleme iznini normal kullanıcıya vermez. Wireshark bu izni ChmodBPF (açılışta izinleri ayarlayan küçük bir servis) ile alır. `.dmg` içindeki Install ChmodBPF.pkg'yi kur (aynı paket Wireshark > About Wireshark > Folders > macOS Extras'ta da var). Sonra Wireshark'ı kapatıp aç.
-3. Açılış ekranında arayüz listesi yerine "You don't have permission to capture on local interfaces" yazıyorsa Mac'i yeniden başlat. Düzelmezse ChmodBPF'yi tekrar kur ve System Settings > General > Login Items & Extensions içinde ChmodBPF (Wireshark Foundation) kapalıysa aç.
+3. Açılış ekranında arayüz listesi yerine "You don't have permission to capture on local interfaces" yazıyorsa Mac'i yeniden başlat. Düzelmezse ChmodBPF'yi tekrar kur ve Sistem Ayarları > Genel > Giriş Öğeleri ve Uzantılar (System Settings > General > Login Items & Extensions) içinde ChmodBPF (Wireshark Foundation) kapalıysa aç.
 
 **Arayüz.** İnternete çıktığın arayüzde yakalarsın.
 
@@ -17,7 +17,7 @@ route -n get default
 
 Varsayılan rotayı gösterir. `gateway:` satırı bağlı olduğun ağın router'ı, `interface:` satırı internete çıktığın arayüz (MacBook'ta Wi-Fi genelde `en0`).
 
-Wireshark açılış ekranında bu arayüzü seç (ör. `Wi-Fi: en0`, yanındaki küçük grafik hareket eder). Komutlarda `en0` yerine kendi arayüzünü yaz. `<gateway-ip>` dediğim yer `gateway:` satırındaki adres: evinin ya da okulunun router'ı, projedeki `<ENG-GW>` ile ilgisi yok. VPN açıksa kapat: VPN'de trafik tünelden gider, gerçek ARP ve DHCP'yi göremezsin.
+Wireshark açılış ekranında bu arayüzü seç (ör. `Wi-Fi: en0`, yanındaki küçük grafik hareket eder). Komutlarda `en0` yerine kendi arayüzünü yaz. `<gateway-ip>` dediğim yer `gateway:` satırındaki adres: evinin ya da okulunun router'ı, projedeki `192.168.84.1` ile ilgisi yok. VPN açıksa kapat: VPN'de trafik tünelden gider, gerçek ARP ve DHCP'yi göremezsin.
 
 **Yakala, filtrele, kaydet**
 - Start: sol üstteki mavi köpekbalığı yüzgeci (Start capturing packets). Stop: kırmızı kare. İstediğini gördüğün an durdur, capture kısa olsun.
@@ -33,7 +33,7 @@ whoami
 
 `hostname` bilgisayarın adını, `whoami` oturum açmış kullanıcıyı yazar. Tüm ekranı Cmd+Shift+3 ile al, kırparsan başlık çubuğunu kesme. Wireshark'ı tam ekran moduna alma, başlık çubuğu kaybolur. Hangi görüntülerin gerektiği `4-rapor-teslim.md`'deki listede.
 
-**Önce Packet Tracer'da izle.** Yönergenin ipucu: ARP ve DHCP'yi önce Simulation mode'da (simülasyon modu) izle, mesajlar aynı. Sağ alttan Simulation'a geç, Edit Filters'ta sadece ARP ve DHCP'yi işaretle. PC1 > Desktop > IP Configuration'da Static'e, sonra tekrar DHCP'ye geç. PC1'in Command Prompt'undan `ping <ENG-GW>` at. Play ile ilerle, Event List'teki zarflara tıklayıp katmanlara bak.
+**Önce Packet Tracer'da izle.** Yönergenin ipucu: ARP ve DHCP'yi önce Simulation mode'da (simülasyon modu) izle, mesajlar aynı. Sağ alttan Simulation'a geç, Edit Filters'ta sadece ARP ve DHCP'yi işaretle. PC1 > Desktop > IP Configuration'da Static'e, sonra tekrar DHCP'ye geç. PC1'in Command Prompt'undan `ping 192.168.84.1` at. Play ile ilerle, Event List'teki zarflara tıklayıp katmanlara bak.
 
 ## C1 - ARP (`C1_arp.pcapng`)
 
@@ -111,7 +111,7 @@ ipconfig getifaddr en0
 
 2. Stop'a bas. Filtre: `dhcp`. Başta bir DHCP Release görmen normal: yönergedeki "release and renew"in release kısmı, dört DORA mesajından biri değil.
 3. Discover ve Offer yoksa capture açıkken yedek yollardan birini dene:
-   - System Settings > Wi-Fi > bağlı ağın yanındaki Details... > Forget This Network..., sonra ağa şifreyle yeniden bağlan. macOS ağı unuturken o ağın kirasını da siler.
+   - Sistem Ayarları > Wi-Fi > bağlı ağın yanındaki Ayrıntılar... > Bu Ağı Unut... (System Settings > Wi-Fi > Details... > Forget This Network...), sonra ağa şifreyle yeniden bağlan. macOS ağı unuturken o ağın kirasını da siler.
    - Daha önce hiç bağlanmadığın bir ağa bağlan (ör. telefonunun hotspot'u).
 4. Export Specified Packets > Displayed > `C2_dhcp.pcapng`. `ipconfig set` geçici bir ayardır, bağlantı sonra tuhaf davranırsa Mac'i yeniden başlat.
 5. Cevapları bul:
@@ -136,7 +136,7 @@ ipconfig getifaddr en0
 ## C3 - DNS (`C3_dns.pcapng`)
 
 **Kavram**
-- DNS (Domain Name System) bir ismi IP adresine çevirir. Projede SRV1'in `www.company<N>.local` için yaptığı iş bu.
+- DNS (Domain Name System) bir ismi IP adresine çevirir. Projede SRV1'in `www.company84.local` için yaptığı iş bu.
 - Mac sorguyu ayarlı DNS sunucusuna (resolver) gönderir, bu genelde ev router'ı ya da operatörün sunucusudur.
 - DNS normalde UDP kullanır, sunucu tarafı port 53. Capture'ında bunu kendin doğrula.
 - Bir soru gider, bir cevap gelir, önce bağlantı kurmak gerekmez. Cevap gelmezse istemci kendisi bir süre sonra yeniden sorar.
@@ -173,7 +173,7 @@ nslookup www.mu.edu.tr
 **Anlat**
 1. Response'un kaynak ve hedef portu query'ninkine göre nasıl? Neden?
 2. Cevap hiç gelmeseydi ne olurdu? UDP tekrar dener mi?
-3. Packet Tracer'da PC2 `www.company<N>.local`'ı açarken DNS sorgusunu hangi cihaza gönderir, bunu nereden biliyor?
+3. Packet Tracer'da PC2 `www.company84.local`'ı açarken DNS sorgusunu hangi cihaza gönderir, bunu nereden biliyor?
 
 ## C4 - TCP üçlü el sıkışma (`C4_tcp.pcapng`)
 
@@ -193,18 +193,12 @@ nslookup www.mu.edu.tr
 1. Start'a bas, sonra terminalde:
 
 ```
-curl http://neverssl.com
+curl http://example.com
 ```
 
 Siteye HTTP isteği gönderir, gelen sayfayı (HTML) terminale yazar. Önce bir DNS sorgusu da yapar, `tcp.port == 80` filtresi onu gizler. `http://` şart: `https` olsaydı içerik şifreli olurdu ve HTTP satırlarını okuyamazdın.
 
-Komut 10-15 saniye takılırsa (bazı ağlarda IPv6 çalışmaz) Ctrl+C ile kes, capture'ı yeniden başlat (Capture > Restart) ve sadece IPv4 ile dene:
-
-```
-curl -4 http://neverssl.com
-```
-
-`-4`: curl'e sadece IPv4 kullanmasını söyler.
+Yönerge "`http://neverssl.com` gibi düz HTTP bir site" diyor; `example.com` da düz HTTP ve bu ağda hemen bağlanıyor (neverssl.com takılıp capture'a tekrarlanan SYN'ler sokuyordu). Komut 10 saniye takılırsa ya da `curl: (` ile başlayan bir hata yazarsa Ctrl+C ile kes, capture'ı yeniden başlat (Capture > Restart) ve aynı komutu yeniden çalıştır; yine olmazsa Claude Code'a söyle.
 
 2. Sayfa terminale gelince Stop'a bas. Filtre: `tcp.port == 80` (kaynak ya da hedef portu 80 olan TCP paketleri). Export Specified Packets > Displayed > `C4_tcp.pcapng`.
 3. curl'ün bağlantısını ayır: Protocol sütununda HTTP yazan isteğe sağ tıkla > Follow > TCP Stream (ya da Analyze > Follow > TCP Stream). Açılan pencere soru (4) için. Wireshark filtreyi o bağlantıya çevirir (`tcp.stream eq ...`), listede arka plandaki başka port 80 trafiği kalmaz. Pencereyi Close ile kapat, filtre kalır.
@@ -232,7 +226,7 @@ curl -4 http://neverssl.com
 
 **C1**
 1. Cevap veren cihaz request'in Sender MAC alanından seni zaten öğrendi. Herkese yayına gerek yok, doğrudan sana gönderir.
-2. Terminalde `ifconfig en0` çıktısındaki `ether` satırıyla karşılaştır, kendi değerinle cevapla. Farklıysa: macOS Wi-Fi'da her ağ için ayrı bir özel adres (Private Wi-Fi address) kullanabilir, System Settings > Wi-Fi > Details'te görünür.
+2. Terminalde `ifconfig en0` çıktısındaki `ether` satırıyla karşılaştır, kendi değerinle cevapla. Farklıysa: macOS Wi-Fi'da her ağ için ayrı bir özel adres (Özel Wi-Fi adresi / Private Wi-Fi address) kullanabilir, Sistem Ayarları > Wi-Fi > Ayrıntılar'da görünür.
 3. Gateway'in MAC'ini. `google.com` başka bir ağda: Mac paketi önce gateway'e çerçeveler, router IP'ye bakıp ileri gönderir. ARP sadece yerel ağ içinde çalışır.
 
 **C2**
@@ -243,7 +237,7 @@ curl -4 http://neverssl.com
 **C3**
 1. Portlar yer değiştirir: query'nin kaynak portu (istemcinin geçici portu) response'un hedef portu olur, 53 öbür tarafta kalır. Sunucu cevabı soran programa böyle ulaştırır. Kendi değerlerinle göster.
 2. UDP tekrar denemez, kaybolan paketi fark etmez. Cevap gelmezse `nslookup` (uygulama) bir süre sonra kendisi yeniden sorar ya da sıradaki DNS sunucusuna geçer.
-3. SRV1'e (`<SRV1-IP>`). PC2 bu adresi DHCP'den aldı: HQ-R1'deki havuzun `dns-server` satırı.
+3. SRV1'e (`192.168.84.126`). PC2 bu adresi DHCP'den aldı: HQ-R1'deki havuzun `dns-server` satırı.
 
 **C4**
 1. SYN veri taşımaz ama bir sıra numarası harcar. Sunucu "sıradaki beklediğim numara bu" diyerek bir fazlasını onaylar.
